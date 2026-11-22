@@ -10,8 +10,8 @@ android {
         applicationId = "org.grove.vault"
         minSdk = 26
         targetSdk = 34
-        versionCode = 27
-        versionName = "1.12.0"
+        versionCode = 28
+        versionName = "1.12.1"
     }
 
     buildTypes {

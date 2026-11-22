@@ -10,7 +10,7 @@ public abstract class BaseActivity extends Activity {
     private int themeAtCreate;
     private final Runnable lockWatcher = new Runnable() {
         public void run() {
-            if (!Session.isUnlocked() && needsVault() && hasWindowFocus()) requireUnlock();
+            if (!Session.isUnlocked() && needsVault() && !isFinishing()) requireUnlock(); // also when a dialog is open
         }
     };
 
@@ -19,6 +19,12 @@ public abstract class BaseActivity extends Activity {
         super.onCreate(b);
         Ui.applyTheme(this);
         themeAtCreate = Prefs.theme(this) * 2 + (Prefs.allowScreenshots(this) ? 1 : 0);
+    }
+
+    @Override
+    public void onUserInteraction() {
+        super.onUserInteraction();
+        Session.touch();
     }
 
     protected boolean needsVault() {

@@ -160,6 +160,7 @@ public final class ExtBridge {
         JSONObject r = new JSONObject();
         String op = req.optString("op");
         r.put("ok", true);
+        Session.checkTimeout(c); // the extension must not keep a timed-out vault open
         r.put("locked", !Session.isUnlocked());
         if ("ping".equals(op) || !Session.isUnlocked()) return r;
         JSONArray items = new JSONArray();

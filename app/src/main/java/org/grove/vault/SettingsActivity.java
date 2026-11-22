@@ -78,7 +78,7 @@ public class SettingsActivity extends BaseActivity {
         c.addView(Ui.row(this, "Auto-lock", lockNames[indexOf(lockVals, Prefs.autoLockSeconds(this), 2)], new View.OnClickListener() {
             public void onClick(View v) {
                 Ui.single(SettingsActivity.this, "Auto-lock", lockNames, indexOf(lockVals, Prefs.autoLockSeconds(SettingsActivity.this), 2), new Ui.Cb<Integer>() {
-                    public void on(Integer i) { Prefs.put(SettingsActivity.this, "autolock", lockVals[i]); render(); }
+                    public void on(Integer i) { Prefs.put(SettingsActivity.this, "autolock", lockVals[i]); Session.touch(); render(); }
                 });
             }
         }));

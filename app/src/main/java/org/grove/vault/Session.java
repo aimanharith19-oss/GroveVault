@@ -37,9 +37,11 @@ public final class Session {
         vault = v;
         key = k;
         backgroundSince = -1;
+        touch();
     }
 
     public static void lock() {
+        main.removeCallbacks(lockTask);
         if (key != null) key.wipe();
         vault = null;
         key = null;
@@ -102,18 +104,50 @@ public final class Session {
 
     public static void wentToBackground() {
         backgroundSince = System.currentTimeMillis();
+        touch(); // the countdown starts when you leave the app
     }
 
     public static void cameToForeground() {
         backgroundSince = -1;
+        pickerFinished(); // back in the app, so no picker is open any more
+        touch();
     }
 
-    /** Locks if the auto-lock timeout passed while the app was in the background. */
+    // Auto-lock counts from your last tap in Grove Vault (or from when you left it), whether the app is open on
+    // screen or in the background. A timer locks it on time; every entry point also re-checks the clock, in case the
+    // phone paused the app and the timer couldn't run.
+    private static Context appCtx;
+    private static long lastActive = System.currentTimeMillis();
+    private static final Runnable lockTask = new Runnable() {
+        public void run() {
+            if (appCtx == null || !isUnlocked()) return;
+            int secs = Prefs.autoLockSeconds(appCtx);
+            if (secs <= 0) return;
+            long left = lastActive + secs * 1000L - System.currentTimeMillis();
+            if (pickerActive()) left = Math.max(left, 30000);
+            if (left > 0) main.postDelayed(this, left + 250);
+            else lock();
+        }
+    };
+
+    public static void init(Context c) { appCtx = c.getApplicationContext(); }
+
+    /** Called on every tap / key press in the app. */
+    public static void touch() {
+        lastActive = System.currentTimeMillis();
+        main.removeCallbacks(lockTask);
+        if (appCtx == null || !isUnlocked()) return;
+        int secs = Prefs.autoLockSeconds(appCtx);
+        if (secs > 0) main.postDelayed(lockTask, secs * 1000L + 250);
+    }
+
+    /** Locks if the auto-lock time has passed since the last activity. */
     public static void checkTimeout(Context c) {
-        if (!isUnlocked() || backgroundSince < 0 || pickerActive()) return;
+        if (!isUnlocked() || pickerActive()) return;
         int secs = Prefs.autoLockSeconds(c);
         if (secs < 0) return; // never
-        if (System.currentTimeMillis() - backgroundSince >= secs * 1000L) lock();
+        if (secs == 0 && backgroundSince < 0) return; // "immediately" = when you leave the app (handled on stop)
+        if (System.currentTimeMillis() - lastActive >= secs * 1000L) lock();
     }
 
     public static void addListener(Runnable r) {
