@@ -185,6 +185,9 @@ public class SettingsActivity extends BaseActivity {
                 }
             }
         }));
+        Ui.switchRow(this, c, "Offer to merge duplicates when saving", "When a new login has the same username and password as one you already have (or the same site and username), ask to merge it into that card instead", Prefs.p(this).getBoolean("merge_ask", true), new Ui.Cb<Boolean>() {
+            public void on(Boolean b) { Prefs.put(SettingsActivity.this, "merge_ask", b); }
+        });
         Ui.switchRow(this, c, "Add new passkeys to my existing login", "When a site makes a passkey and you already have one login there with the same username, it's added to that card instead of a new one. Otherwise you choose the card", Prefs.p(this).getBoolean("pk_attach_auto", true), new Ui.Cb<Boolean>() {
             public void on(Boolean b) { Prefs.put(SettingsActivity.this, "pk_attach_auto", b); }
         });

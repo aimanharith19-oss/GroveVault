@@ -100,6 +100,40 @@ public final class Dedupe {
         return keep;
     }
 
+    /** An existing login with the same username and the same password (any site), or null. */
+    public static Card sameLogin(Vault v, Card incoming) {
+        String pw = incoming.password(), user = norm(incoming.login());
+        if (pw.length() == 0) return null;
+        for (Card c : v.activeCards())
+            if (c != incoming && !c.template && !c.id.equals(incoming.id) && c.password().equals(pw) && norm(c.login()).equals(user)) return c;
+        return null;
+    }
+
+    /** An existing login on the same site with the same username but another password, or null. */
+    public static Card sameSiteUser(Vault v, Card incoming) {
+        String user = norm(incoming.login());
+        if (user.length() == 0) return null;
+        java.util.Set<String> sites = new java.util.HashSet<String>();
+        for (Field f : incoming.fields) if (Field.WEBSITE.equals(f.type) && f.value.length() > 0) sites.add(Card.baseDomain(Card.domainOf(f.value)));
+        for (Card c : v.activeCards()) {
+            if (c == incoming || c.template || c.id.equals(incoming.id) || !norm(c.login()).equals(user)) continue;
+            boolean appMatch = false;
+            for (String a : incoming.apps) if (c.apps.contains(a)) appMatch = true;
+            if (appMatch) return c;
+            for (Field f : c.fields)
+                if (Field.WEBSITE.equals(f.type) && f.value.length() > 0 && sites.contains(Card.baseDomain(Card.domainOf(f.value)))) return c;
+        }
+        return null;
+    }
+
+    /** Puts a new card's sites, apps, labels, notes and extra fields into an existing one; the new card is not kept. */
+    public static void absorb(Card existing, Card incoming) {
+        List<Card> g = new ArrayList<Card>();
+        g.add(existing);
+        g.add(incoming);
+        merge(g);
+    }
+
     private static boolean hasSite(Card c, String url) {
         String d = Card.domainOf(url);
         for (Field f : c.fields) if (Field.WEBSITE.equals(f.type) && Card.domainOf(f.value).equalsIgnoreCase(d)) return true;

@@ -212,6 +212,8 @@ public class PasskeyActivity extends Activity {
             for (Field f : c.fields)
                 if (Field.WEBSITE.equals(f.type) && f.value.length() > 0 && Card.baseDomain(Card.domainOf(f.value)).equalsIgnoreCase(site)) { sc = 2; break; }
             if (origin[0].toString().startsWith("android:") && c.apps.contains(callerPkg)) sc = Math.max(sc, 2);
+            // same username elsewhere (e.g. saved under another address of the same service): still offer it
+            if (sc == 0 && userName.length() > 0 && c.login().trim().equalsIgnoreCase(userName.trim()) && c.password().length() > 0) sc = 1;
             if (sc == 0) continue;
             if (userName.length() > 0 && c.login().trim().equalsIgnoreCase(userName.trim())) sc += 2;
             candidates.add(c);
@@ -288,6 +290,13 @@ public class PasskeyActivity extends Activity {
                 target.fields.add(new Field("Login", userName.contains("@") ? Field.EMAIL : Field.LOGIN, userName));
                 target.fields.add(new Field("Website", Field.WEBSITE, "https://" + rpId));
                 v.cards.add(target);
+            }
+            // one passkey per site + username on a card: a new one replaces the old one instead of piling up
+            for (java.util.Iterator<Field> it = target.fields.iterator(); it.hasNext(); ) {
+                Field f = it.next();
+                if (!Field.PASSKEY.equals(f.type)) continue;
+                org.grove.vault.core.Passkey old = org.grove.vault.core.Passkey.decode(f.value);
+                if (old != null && old.rpId.equalsIgnoreCase(rpId) && old.userName.equalsIgnoreCase(userName)) it.remove();
             }
             target.fields.add(p.toField());
             target.modified = System.currentTimeMillis();

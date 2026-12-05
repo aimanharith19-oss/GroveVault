@@ -223,11 +223,21 @@ public class QuickSaveActivity extends Activity {
             if (extra("app_cert").length() > 0) c.appSigs.put(app(), extra("app_cert"));
         }
         if (labelId != null) c.labelIds.add(labelId);
-        Session.vault().cards.add(c);
-        if (Session.saveOrToast(this)) {
-            Ui.toast(this, "Saved to Grove Vault");
-            done(true);
-        }
+        final Card nc = c;
+        MergePrompt.check(this, nc, new Runnable() {
+            public void run() {
+                Session.vault().cards.add(nc);
+                if (Session.saveOrToast(QuickSaveActivity.this)) {
+                    Ui.toast(QuickSaveActivity.this, "Saved to Grove Vault");
+                    done(true);
+                }
+            }
+        }, new Ui.Cb<Card>() {
+            public void on(Card into) {
+                Ui.toast(QuickSaveActivity.this, "Merged into " + into.title);
+                done(true);
+            }
+        });
     }
 
     private void saveUpdate(Card c, String password) {

@@ -29,7 +29,7 @@ public class EditActivity extends BaseActivity {
     private static final int REQ_ATTACH = 7;
     private static final int MAX_ATTACHMENT = 5 * 1024 * 1024;
     private Card work;
-    private boolean isNew;
+    private boolean isNew, mergeChecked;
     private EditText title, notes;
     private final List<EditText> values = new ArrayList<EditText>();
     private LinearLayout content;
@@ -481,6 +481,20 @@ public class EditActivity extends BaseActivity {
         Vault v = Session.vault();
         work.modified = System.currentTimeMillis();
         Card existing = v.findCard(work.id);
+        if (existing == null && !work.template && !mergeChecked) {
+            // same username + password (or same site + username) already saved? offer to merge
+            MergePrompt.check(this, work, new Runnable() {
+                public void run() { mergeChecked = true; save(); }
+            }, new Ui.Cb<Card>() {
+                public void on(Card into) {
+                    Ui.toast(EditActivity.this, "Merged into " + into.title);
+                    if (getCallingActivity() == null) startActivity(new Intent(EditActivity.this, CardActivity.class).putExtra("id", into.id));
+                    setResult(RESULT_OK, new Intent().putExtra("id", into.id));
+                    finish();
+                }
+            });
+            return;
+        }
         if (existing == null) {
             v.cards.add(work);
         } else {
