@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="AppLight" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowAnimationStyle">@style/FluentActivityAnim</item>
         <item name="android:colorPrimary">#60A917</item>
         <item name="android:colorPrimaryDark">#FFFFFF</item>
         <item name="android:colorAccent">#60A917</item>
@@ -8,6 +9,7 @@
         <item name="android:statusBarColor">#FFFFFF</item>
     </style>
     <style name="AppDark" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowAnimationStyle">@style/FluentActivityAnim</item>
         <item name="android:colorPrimary">#60A917</item>
         <item name="android:colorPrimaryDark">#000000</item>
         <item name="android:colorAccent">#60A917</item>
@@ -15,6 +17,7 @@
         <item name="android:statusBarColor">#000000</item>
     </style>
     <style name="AppBlack" parent="AppDark">
+        <item name="android:windowAnimationStyle">@style/FluentActivityAnim</item>
         <item name="android:windowBackground">@color/bg_black</item>
         <item name="android:statusBarColor">#000000</item>
     </style>
@@ -64,5 +67,14 @@
     <style name="FluentDialogAnim">
         <item name="android:windowEnterAnimation">@anim/fluent_in</item>
         <item name="android:windowExitAnimation">@anim/fluent_out</item>
+    </style>
+    <!-- Fluent page transitions: new pages rise and fade in, closing pages drop and fade out. -->
+    <style name="FluentActivityAnim" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/fluent_open_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/fluent_open_exit</item>
+        <item name="android:activityCloseEnterAnimation">@anim/fluent_close_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/fluent_close_exit</item>
+        <item name="android:taskOpenEnterAnimation">@anim/fluent_open_enter</item>
+        <item name="android:taskCloseExitAnimation">@anim/fluent_close_exit</item>
     </style>
 </resources>

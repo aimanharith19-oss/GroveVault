@@ -851,6 +851,8 @@ public final class Ui {
                 if (k == page[0]) return;
                 page[0] = k;
                 show.run();
+                c.setLayoutAnimation(fadeUp(0.03f));
+                c.scheduleLayoutAnimation();
                 sv.scrollTo(0, 0);
                 ph.animateTo(k);
             }
@@ -868,6 +870,8 @@ public final class Ui {
                 public void on(Integer dir) {
                     page[0] += dir;
                     show.run();
+                    c.setLayoutAnimation(fadeUp(0.03f));
+                    c.scheduleLayoutAnimation();
                     sv.scrollTo(0, 0);
                     ph.animateTo(page[0]);
                 }
@@ -975,6 +979,35 @@ public final class Ui {
         return t;
     }
 
+    /** Items fade in while rising 12dp, each a little after the one before (Fluent "entrance"). */
+    public static android.view.animation.LayoutAnimationController fadeUp(float stagger) {
+        android.view.animation.AnimationSet set = new android.view.animation.AnimationSet(true);
+        set.addAnimation(new android.view.animation.AlphaAnimation(0f, 1f));
+        set.addAnimation(new android.view.animation.TranslateAnimation(
+                android.view.animation.Animation.RELATIVE_TO_SELF, 0, android.view.animation.Animation.RELATIVE_TO_SELF, 0,
+                android.view.animation.Animation.ABSOLUTE, 36, android.view.animation.Animation.ABSOLUTE, 0));
+        set.setDuration(260);
+        set.setInterpolator(new android.view.animation.DecelerateInterpolator(2f));
+        android.view.animation.LayoutAnimationController lac = new android.view.animation.LayoutAnimationController(set, stagger);
+        lac.setOrder(android.view.animation.LayoutAnimationController.ORDER_NORMAL);
+        return lac;
+    }
+
+    /** Smooth show/hide/resize of parts of a page instead of jumping. */
+    public static android.animation.LayoutTransition smoothChanges() {
+        android.animation.LayoutTransition lt = new android.animation.LayoutTransition();
+        lt.enableTransitionType(android.animation.LayoutTransition.CHANGING);
+        lt.setDuration(200);
+        lt.setInterpolator(android.animation.LayoutTransition.CHANGING, new android.view.animation.DecelerateInterpolator(2f));
+        return lt;
+    }
+
+    /** Replays the entrance animation on a list (after switching tabs or searching). */
+    public static void listIn(android.widget.AbsListView l) {
+        l.setLayoutAnimation(fadeUp(0.04f));
+        l.scheduleLayoutAnimation();
+    }
+
     /** Root: Mica-like background (a faint wash of the accent), page content, and the command bar at the bottom. */
     public static LinearLayout screen(Activity a) {
         LinearLayout outer = vertical(a);
@@ -984,6 +1017,8 @@ public final class Ui {
         outer.setFitsSystemWindows(true);
         outer.setFilterTouchesWhenObscured(true); // ignore taps while another app draws over us (tapjacking)
         LinearLayout content = vertical(a);
+        content.setLayoutTransition(smoothChanges());
+        content.setLayoutAnimation(fadeUp(0.06f)); // the page's parts rise in one after another when it opens
         outer.addView(content, new LinearLayout.LayoutParams(MATCH, 0, 1));
         LinearLayout bar = horizontal(a);
         bar.setTag("grove_appbar");

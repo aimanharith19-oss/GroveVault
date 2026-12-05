@@ -126,9 +126,11 @@ public class MainActivity extends BaseActivity {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             public void onTextChanged(CharSequence s, int a, int b, int c) {}
             public void afterTextChanged(Editable s) {
+                boolean was = searching;
                 query = s.toString().trim();
                 searching = query.length() > 0;
                 refresh();
+                if (was != searching) Ui.listIn(list);
             }
         });
 
@@ -148,6 +150,7 @@ public class MainActivity extends BaseActivity {
 
         // header: security card + recent row
         securityBox = Ui.vertical(this);
+        securityBox.setLayoutTransition(Ui.smoothChanges());
         list.addHeaderView(securityBox, null, false);
         recentBox = Ui.vertical(this);
         recentBox.addView(sectionLabel("Recent"));
@@ -159,6 +162,7 @@ public class MainActivity extends BaseActivity {
 
         adapter = new Adapter();
         list.setAdapter(adapter);
+        list.setLayoutAnimation(Ui.fadeUp(0.04f));
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> p, View view, int pos, long id) {
                 Object o = p.getItemAtPosition(pos);
@@ -254,27 +258,33 @@ public class MainActivity extends BaseActivity {
                     chips.animateTo(k);
                     refresh();
                     list.setSelection(0);
+                    Ui.listIn(list);
                 }
             });
         }
 
         // security card (only on All, only when something needs attention)
         securityBox.removeAllViews();
-        if (filter.equals("all") && !searching && Prefs.showWarnings(this) && weak + re + exp > 0) {
+        final int dupes = countDuplicates(v);
+        if (filter.equals("all") && !searching && Prefs.showWarnings(this) && weak + re + exp + dupes > 0) {
             final int fw = weak, fr = re, fe = exp;
-            String txt = "";
-            if (weak > 0) txt += weak + " weak";
+            String txt = dupes > 0 ? dupes + " duplicate" + (dupes == 1 ? "" : "s") : "";
+            if (weak > 0) txt += (txt.length() > 0 ? " · " : "") + weak + " weak";
             if (re > 0) txt += (txt.length() > 0 ? " · " : "") + re + " reused";
             if (exp > 0) txt += (txt.length() > 0 ? " · " : "") + exp + " expiring";
             LinearLayout card = Ui.row(this, "⚠  Security check", txt + ". Tap to fix", new View.OnClickListener() {
                 public void onClick(View x) {
                     final List<String> keys = new ArrayList<String>();
                     List<String> names = new ArrayList<String>();
+                    if (dupes > 0) { keys.add("dupes"); names.add("Combine duplicates (" + dupes + ")"); }
                     if (fw > 0) { keys.add("weak"); names.add("Weak passwords (" + fw + ")"); }
                     if (fr > 0) { keys.add("reused"); names.add("Reused passwords (" + fr + ")"); }
                     if (fe > 0) { keys.add("expiring"); names.add("Expiring (" + fe + ")"); }
                     Ui.choose(MainActivity.this, "Security check", names.toArray(new String[0]), new Ui.Cb<Integer>() {
-                        public void on(Integer i) { filter = keys.get(i); refresh(); list.setSelection(0); }
+                        public void on(Integer i) {
+                            if (keys.get(i).equals("dupes")) { combineDuplicates(); return; }
+                            filter = keys.get(i); refresh(); list.setSelection(0); Ui.listIn(list);
+                        }
                     });
                 }
             });
@@ -365,6 +375,12 @@ public class MainActivity extends BaseActivity {
             else empty.setText("Nothing here.");
             empty.setVisibility(View.VISIBLE);
         } else empty.setVisibility(View.GONE);
+    }
+
+    private int countDuplicates(Vault v) {
+        int n = 0;
+        for (List<Card> g : org.grove.vault.core.Dedupe.groups(v)) n += g.size() - 1;
+        return n;
     }
 
     static String letterOf(String title) {

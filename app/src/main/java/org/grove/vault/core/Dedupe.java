@@ -16,42 +16,47 @@ public final class Dedupe {
 
     static String norm(String s) { return s == null ? "" : s.trim().toLowerCase(Locale.ROOT); }
 
-    /** Groups of 2+ cards that can be combined; the first card of each group is the one that will be kept. */
+    /**
+     * Groups of 2+ cards that are the same thing; the first card of each group is the one that will be kept.
+     * Same thing = (a) same username and password, (b) same username on the same site (an old copy with an older
+     * password, or a passkey saved on its own card), or (c) an exact copy (same title and same contents, e.g. a note
+     * or bank card imported twice).
+     */
     public static List<List<Card>> groups(Vault v) {
-        Map<String, List<Card>> by = new LinkedHashMap<String, List<Card>>();
-        List<Card> passkeyOnly = new ArrayList<Card>();
-        for (Card c : v.activeCards()) {
-            if (c.template) continue;
-            String pw = c.password();
-            if (pw.length() == 0) {
-                if (!c.passkeys().isEmpty()) passkeyOnly.add(c);
-                continue;
-            }
-            String key = norm(c.login()) + "\u0000" + pw;
-            List<Card> g = by.get(key);
-            if (g == null) by.put(key, g = new ArrayList<Card>());
-            g.add(c);
-        }
-        // passkey-only cards: attach to a login with the same username on the passkey's site
-        for (Card pk : passkeyOnly) {
-            String site = null;
-            for (Passkey p : pk.passkeys()) { site = Card.baseDomain(p.rpId); break; }
-            Card best = null;
-            for (Card c : v.activeCards()) {
-                if (c == pk || c.template || c.password().length() == 0) continue;
-                if (!norm(c.login()).equals(norm(pk.login())) && pk.login().length() > 0) continue;
+        final List<Card> cs = new ArrayList<Card>();
+        for (Card c : v.activeCards()) if (!c.template) cs.add(c);
+        int n = cs.size();
+        final int[] parent = new int[n];
+        for (int i = 0; i < n; i++) parent[i] = i;
+        Map<String, Integer> seen = new java.util.HashMap<String, Integer>();
+        for (int i = 0; i < n; i++) {
+            Card c = cs.get(i);
+            String user = norm(c.login());
+            java.util.List<String> keys = new ArrayList<String>();
+            if (c.password().length() > 0) keys.add("p\u0000" + user + "\u0000" + c.password());
+            if (user.length() > 0) {
                 for (Field f : c.fields)
-                    if (Field.WEBSITE.equals(f.type) && f.value.length() > 0 && Card.baseDomain(Card.domainOf(f.value)).equals(site)) { best = c; break; }
-                if (best != null) break;
+                    if (Field.WEBSITE.equals(f.type) && f.value.length() > 0) keys.add("s\u0000" + user + "\u0000" + Card.baseDomain(Card.domainOf(f.value)));
+                for (String a : c.apps) keys.add("a\u0000" + user + "\u0000" + a);
+                for (Passkey p : c.passkeys()) keys.add("s\u0000" + user + "\u0000" + Card.baseDomain(p.rpId));
             }
-            if (best == null) continue;
-            List<Card> g = by.get(norm(best.login()) + "\u0000" + best.password());
-            if (g != null && !g.contains(pk)) g.add(pk);
+            keys.add("x\u0000" + signature(c));
+            for (String k : keys) {
+                Integer o = seen.get(k);
+                if (o == null) seen.put(k, i);
+                else union(parent, o, i);
+            }
+        }
+        Map<Integer, List<Card>> by = new LinkedHashMap<Integer, List<Card>>();
+        for (int i = 0; i < n; i++) {
+            int r = find(parent, i);
+            List<Card> g = by.get(r);
+            if (g == null) by.put(r, g = new ArrayList<Card>());
+            g.add(cs.get(i));
         }
         List<List<Card>> out = new ArrayList<List<Card>>();
         for (List<Card> g : by.values()) {
             if (g.size() < 2) continue;
-            // keep: favourite first, then the one with a password field and the most fields, then the newest
             Card keep = g.get(0);
             for (Card c : g) if (better(c, keep)) keep = c;
             g.remove(keep);
@@ -59,6 +64,25 @@ public final class Dedupe {
             out.add(g);
         }
         return out;
+    }
+
+    /** Title + every filled-in field value, for spotting exact copies. */
+    static String signature(Card c) {
+        List<String> vals = new ArrayList<String>();
+        for (Field f : c.fields) if (f.value.trim().length() > 0) vals.add(f.type + "=" + f.value.trim());
+        java.util.Collections.sort(vals);
+        return norm(c.title) + "|" + c.notes.trim() + "|" + vals;
+    }
+
+    private static int find(int[] p, int i) {
+        while (p[i] != i) i = p[i] = p[p[i]];
+        return i;
+    }
+
+    private static void union(int[] p, int a, int b) {
+        a = find(p, a);
+        b = find(p, b);
+        if (a != b) p[b] = a;
     }
 
     private static boolean better(Card a, Card b) {
@@ -72,12 +96,37 @@ public final class Dedupe {
     /** Combines group[1..] into group[0]; the others go to the Trash (so it can be undone). Returns the kept card. */
     public static Card merge(List<Card> group) {
         Card keep = group.get(0);
+        // the most recently changed password wins; the others are kept in the password's history
+        Card newest = null;
+        for (Card c : group) if (c.password().length() > 0 && (newest == null || c.modified > newest.modified)) newest = c;
+        Field kp = null;
+        for (Field f : keep.fields) if (Field.PASSWORD.equals(f.type) && f.value.length() > 0) { kp = f; break; }
+        if (newest != null && kp == null) {
+            for (Field f : keep.fields) if (Field.PASSWORD.equals(f.type)) { kp = f; break; }
+            if (kp == null) keep.fields.add(kp = new Field("Password", Field.PASSWORD, ""));
+        }
+        if (kp != null) {
+            java.util.List<String> older = new ArrayList<String>();
+            for (Card c : group) {
+                String p = c.password();
+                if (p.length() > 0 && newest != null && !p.equals(newest.password()) && !older.contains(p)) older.add(p);
+            }
+            if (newest != null && !kp.value.equals(newest.password())) kp.value = newest.password();
+            for (String p : older) {
+                boolean have = false;
+                for (Field.HistoryEntry h : kp.history) if (h.value.equals(p)) have = true;
+                if (!have) kp.history.add(new Field.HistoryEntry(p, System.currentTimeMillis()));
+            }
+            while (kp.history.size() > 20) kp.history.remove(kp.history.size() - 1);
+        }
         for (int i = 1; i < group.size(); i++) {
             Card o = group.get(i);
             for (Field f : o.fields) {
                 if (f.value.length() == 0) continue;
                 if (Field.WEBSITE.equals(f.type)) {
                     if (!hasSite(keep, f.value)) keep.fields.add(new Field(nextName(keep, "Website"), Field.WEBSITE, f.value));
+                } else if (Field.PASSKEY.equals(f.type) && samePasskey(keep, f.value)) {
+                    // the same site + username already has a passkey on the kept card
                 } else if (Field.PASSKEY.equals(f.type) || Field.OTP.equals(f.type)) {
                     if (!hasValue(keep, f.type, f.value) && (Field.PASSKEY.equals(f.type) || keep.first(Field.OTP) == null)) keep.fields.add(f.copy());
                 } else if (Field.LOGIN.equals(f.type) || Field.EMAIL.equals(f.type) || Field.PASSWORD.equals(f.type)) {
@@ -132,6 +181,13 @@ public final class Dedupe {
         g.add(existing);
         g.add(incoming);
         merge(g);
+    }
+
+    private static boolean samePasskey(Card c, String encoded) {
+        Passkey n = Passkey.decode(encoded);
+        if (n == null) return false;
+        for (Passkey p : c.passkeys()) if (p.rpId.equalsIgnoreCase(n.rpId) && p.userName.equalsIgnoreCase(n.userName)) return true;
+        return false;
     }
 
     private static boolean hasSite(Card c, String url) {

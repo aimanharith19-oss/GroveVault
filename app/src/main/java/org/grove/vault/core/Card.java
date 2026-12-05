@@ -76,15 +76,17 @@ public class Card {
         return out;
     }
 
+    /** The first filled-in login (or email if there's no login). */
     public String login() {
-        Field f = first(Field.LOGIN);
-        if (f == null) f = first(Field.EMAIL);
-        return f == null ? "" : f.value;
+        for (Field f : fields) if (Field.LOGIN.equals(f.type) && f.value.length() > 0) return f.value;
+        for (Field f : fields) if (Field.EMAIL.equals(f.type) && f.value.length() > 0) return f.value;
+        return "";
     }
 
+    /** The first filled-in password. */
     public String password() {
-        Field f = first(Field.PASSWORD);
-        return f == null ? "" : f.value;
+        for (Field f : fields) if (Field.PASSWORD.equals(f.type) && f.value.length() > 0) return f.value;
+        return "";
     }
 
     public String website() {
