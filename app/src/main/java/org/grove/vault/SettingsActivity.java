@@ -138,6 +138,7 @@ public class SettingsActivity extends BaseActivity {
 
         // ---------------- autofill
         c.addView(Ui.section(this, "Autofill"));
+        BrowserSetup.addRows(this, c);
         if (android.os.Build.VERSION.SDK_INT >= 33) c.addView(Ui.row(this, "Add Quick Settings pill", "A \"Grove autofill\" pill in your notification shade: turns autofill on, or pauses it", new View.OnClickListener() {
             public void onClick(View v) {
                 try {

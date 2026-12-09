@@ -84,6 +84,33 @@ public class GroveAutofillService extends AutofillService {
                     n++;
                 }
             }
+            // An app nothing is linked to yet: suggest cards whose name or site looks like the app (filling asks once
+            // to confirm and then remembers the app, pinned to its signing key)
+            if (matches.isEmpty() && p.webDomain == null && p.untrustedWebDomain == null) {
+                for (Card card : guessForApp(c, Session.vault(), p)) {
+                    if (n >= 4) break;
+                    Dataset.Builder g = new Dataset.Builder(presentation(c, card.title, card.subtitle()));
+                    boolean any = false;
+                    if (p.user != null && card.login().length() > 0) { g.setValue(p.user, null); any = true; }
+                    if (p.pass != null && card.password().length() > 0) { g.setValue(p.pass, null); any = true; }
+                    if (!any) continue;
+                    if (chips && n < maxChips - 1) g.setInlinePresentation(Inline.chip(c, inline, n, card.title, card.login(),
+                            android.graphics.drawable.Icon.createWithResource(c, R.mipmap.ic_launcher), false));
+                    g.setAuthentication(sender(c, new Intent(c, AutofillActivity.class).putExtra(AutofillActivity.EXTRA_MODE, AutofillActivity.MODE_LINK).putExtra("id", card.id)));
+                    b.addDataset(g.build());
+                    n++;
+                }
+            }
+            // A browser Grove Vault doesn't know yet (e.g. your own Firefox build): offer to trust it once
+            if (p.untrustedWebDomain != null && Trust.handlesWeb(c, p.packageName)) {
+                Dataset.Builder t = new Dataset.Builder(presentation(c, "🌐  Use logins for " + Card.domainOf(p.untrustedWebDomain), "Trust " + CardActivity.appName(c, p.packageName) + " as your browser"));
+                for (AutofillId id : ids) t.setValue(id, null);
+                t.setAuthentication(sender(c, new Intent(c, AutofillActivity.class).putExtra(AutofillActivity.EXTRA_MODE, AutofillActivity.MODE_TRUST)));
+                if (chips && n < maxChips - 1) t.setInlinePresentation(Inline.chip(c, inline, n, "Trust browser", Card.domainOf(p.untrustedWebDomain),
+                        android.graphics.drawable.Icon.createWithResource(c, R.mipmap.ic_launcher), false));
+                b.addDataset(t.build());
+                n++;
+            }
             Intent pick = new Intent(c, AutofillActivity.class).putExtra(AutofillActivity.EXTRA_MODE, AutofillActivity.MODE_PICK);
             if (signatureMismatch(Session.vault(), p)) {
                 Dataset.Builder warn = new Dataset.Builder(presentation(c, "⚠  Not the app your card is linked to", "Its signature differs, so Grove Vault won't fill it"));
@@ -187,6 +214,23 @@ public class GroveAutofillService extends AutofillService {
                 return Long.compare(b.modified, a.modified);
             }
         });
+        return out;
+    }
+
+    /** Cards whose title or website shares a word with the app's name or package (e.g. "Shopee" ↔ com.shopee.my). */
+    static List<Card> guessForApp(Context c, Vault v, AutofillParser p) {
+        List<Card> out = new ArrayList<Card>();
+        if (p.packageName.length() == 0) return out;
+        java.util.Set<String> words = new java.util.HashSet<String>();
+        String label = CardActivity.appName(c, p.packageName).toLowerCase(Locale.ROOT);
+        for (String w : (label + " " + p.packageName.toLowerCase(Locale.ROOT)).split("[^a-z0-9]+"))
+            if (w.length() >= 4 && !java.util.Arrays.asList("android", "mobile", "global", "official", "client", "apps", "free", "lite").contains(w)) words.add(w);
+        if (words.isEmpty()) return out;
+        for (Card card : v.activeCards()) {
+            if (card.template || (card.login().length() == 0 && card.password().length() == 0)) continue;
+            String hay = (card.title + " " + Card.domainOf(card.website())).toLowerCase(Locale.ROOT);
+            for (String w : words) if (hay.contains(w)) { out.add(card); break; }
+        }
         return out;
     }
 

@@ -57,8 +57,39 @@ public final class Trust {
         return isTrustedBrowser(c, pkg, certFingerprint(c, pkg));
     }
 
+    /** Browsers the user confirmed themselves (e.g. their own Firefox/Grove Browser build): package → signing cert. */
+    public static java.util.Map<String, String> userBrowsers(Context c) {
+        java.util.Map<String, String> m = new java.util.TreeMap<String, String>();
+        for (String s : Prefs.p(c).getStringSet("user_browsers", new java.util.HashSet<String>())) {
+            int i = s.indexOf('|');
+            if (i > 0) m.put(s.substring(0, i), s.substring(i + 1));
+        }
+        return m;
+    }
+
+    public static void setUserBrowser(Context c, String pkg, String fp, boolean on) {
+        java.util.Set<String> set = new java.util.HashSet<String>(Prefs.p(c).getStringSet("user_browsers", new java.util.HashSet<String>()));
+        for (java.util.Iterator<String> it = set.iterator(); it.hasNext(); ) if (it.next().startsWith(pkg + "|")) it.remove();
+        if (on) set.add(pkg + "|" + fp);
+        Prefs.p(c).edit().putStringSet("user_browsers", set).apply();
+    }
+
+    /** True if the app opens web links (so it could be a browser). */
+    public static boolean handlesWeb(Context c, String pkg) {
+        try {
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://example.com/"));
+            i.addCategory(android.content.Intent.CATEGORY_BROWSABLE);
+            i.setPackage(pkg);
+            return !c.getPackageManager().queryIntentActivities(i, 0).isEmpty();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public static boolean isTrustedBrowser(Context c, String pkg, String fp) {
         if (pkg == null || fp == null || fp.length() == 0) return false;
+        String mine = userBrowsers(c).get(pkg);
+        if (mine != null && mine.equalsIgnoreCase(fp)) return true; // confirmed by the user, same signing key
         try {
             if (browsers == null) {
                 InputStream in = c.getResources().openRawResource(R.raw.privileged_browsers);

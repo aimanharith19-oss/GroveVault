@@ -45,6 +45,7 @@ public final class AutofillParser {
         if (s.getActivityComponent() != null) p.packageName = s.getActivityComponent().getPackageName();
         for (int i = 0; i < s.getWindowNodeCount(); i++) p.walk(s.getWindowNodeAt(i).getRootViewNode());
         p.fallbackUser();
+        if (!p.any() && p.loginScreen) p.fallbackAnyField(); // e.g. step 1 of a two-step login: just the email box
         return p;
     }
 
@@ -81,8 +82,17 @@ public final class AutofillParser {
         return false;
     }
 
+    /** The screen shows words like "Sign in" / "Log in" / "Next" (a login screen even when fields have no hints). */
+    public boolean loginScreen;
+
     private void walk(AssistStructure.ViewNode n) {
         if (n == null) return;
+        CharSequence tx = n.getText();
+        if (!loginScreen && tx != null && tx.length() > 0 && tx.length() < 40 && n.getAutofillType() != View.AUTOFILL_TYPE_TEXT) {
+            String t = tx.toString().toLowerCase(Locale.ROOT);
+            if (containsAny(t, "sign in", "log in", "login", "signin", "log masuk", "masuk", "continue with email", "use password", "enter password", "forgot password"))
+                loginScreen = true;
+        }
         if (n.getWebDomain() != null && n.getWebDomain().length() > 0) webDomain = n.getWebDomain();
         if (n.getVisibility() == View.VISIBLE && n.getAutofillId() != null && n.getAutofillType() == View.AUTOFILL_TYPE_TEXT) {
             if (n.isFocused()) focused = n;

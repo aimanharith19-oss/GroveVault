@@ -93,17 +93,18 @@ public class BackupActivity extends BaseActivity {
                     });
                 }
             }));
-            final int[] keeps = {3, 5, 10, 20, 50};
-            c.addView(Ui.row(this, "Keep", Prefs.autoBackupKeep(this) + " most recent backups", new View.OnClickListener() {
+            final int[] keeps = {1, 3, 5, 10, 20};
+            int kp = Prefs.autoBackupKeep(this);
+            c.addView(Ui.row(this, "Backup files", kp <= 1 ? "One file (" + Store.BACKUP_NAME + "), replaced each time" : "Keep " + kp + " dated copies", new View.OnClickListener() {
                 public void onClick(View v) {
                     String[] labels = new String[keeps.length];
                     int cur = 0;
                     for (int i = 0; i < keeps.length; i++) {
-                        labels[i] = keeps[i] + " backups";
+                        labels[i] = keeps[i] == 1 ? "One file, replaced each time" : "Keep " + keeps[i] + " dated copies";
                         if (keeps[i] == Prefs.autoBackupKeep(BackupActivity.this)) cur = i;
                     }
-                    Ui.single(BackupActivity.this, "Keep", labels, cur, new Ui.Cb<Integer>() {
-                        public void on(Integer i) { Prefs.put(BackupActivity.this, "ab_keep", keeps[i]); render(); }
+                    Ui.single(BackupActivity.this, "Backup files", labels, cur, new Ui.Cb<Integer>() {
+                        public void on(Integer i) { Prefs.put(BackupActivity.this, "ab_keep2", keeps[i]); render(); }
                     });
                 }
             }));

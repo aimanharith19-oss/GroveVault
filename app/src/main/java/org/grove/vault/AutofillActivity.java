@@ -26,7 +26,7 @@ import java.util.List;
 /** Autofill helper screens: unlock-then-fill, pick a card from the whole vault, or fill one card and copy its 2FA code. */
 public class AutofillActivity extends Activity {
     public static final String EXTRA_MODE = "mode";
-    public static final int MODE_UNLOCK = 1, MODE_PICK = 2, MODE_CARD = 3;
+    public static final int MODE_UNLOCK = 1, MODE_PICK = 2, MODE_CARD = 3, MODE_LINK = 4, MODE_TRUST = 5;
     private static final int REQ_UNLOCK = 1;
     private AssistStructure structure;
     private AutofillParser parser;
@@ -68,6 +68,29 @@ public class AutofillActivity extends Activity {
             Intent r = new Intent().putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, GroveAutofillService.response(this, parser, structure, getIntent().getParcelableExtra("inline")));
             setResult(RESULT_OK, r);
             finish();
+        } else if (mode == MODE_LINK) {
+            Card c = Session.card(getIntent().getStringExtra("id"));
+            if (c == null) { setResult(RESULT_CANCELED); finish(); return; }
+            deliver(c, true); // asks once to link this app, then fills
+        } else if (mode == MODE_TRUST) {
+            final String pkg = parser.packageName;
+            Ui.dialog(this, "Trust this browser?").setMessage(CardActivity.appName(this, pkg) + "\n" + pkg
+                    + "\n\nIt says it is showing " + parser.untrustedWebDomain + ". Grove Vault only fills websites in browsers it trusts, "
+                    + "because any app could pretend to show a website. Trust it only if this is a browser you installed yourself "
+                    + "(your own build, or one from a store). If the app is updated with a different signing key it stops being trusted.")
+                    .setNegativeButton("Cancel", new android.content.DialogInterface.OnClickListener() {
+                        public void onClick(android.content.DialogInterface d, int w) { setResult(RESULT_CANCELED); finish(); }
+                    })
+                    .setPositiveButton("Trust", new android.content.DialogInterface.OnClickListener() {
+                        public void onClick(android.content.DialogInterface d, int w) {
+                            Trust.setUserBrowser(AutofillActivity.this, pkg, parser.appCert, true);
+                            parser = AutofillParser.parse(AutofillActivity.this, structure); // now with the website
+                            List<Card> m = GroveAutofillService.match(Session.vault(), parser);
+                            if (m.size() == 1) deliver(m.get(0), false);
+                            else showPicker(); // matches for this site are listed first
+
+                        }
+                    }).setCancelable(false).show();
         } else if (mode == MODE_CARD) {
             Card c = Session.card(getIntent().getStringExtra("id"));
             if (c == null) {
@@ -170,8 +193,13 @@ public class AutofillActivity extends Activity {
             if (parser.hasCard() && !parser.hasLogin()) cards.add(c);
             else if (c.login().length() > 0 || c.password().length() > 0) cards.add(c);
         }
+        final List<Card> best = GroveAutofillService.match(Session.vault(), parser);
         Collections.sort(cards, new Comparator<Card>() {
-            public int compare(Card a, Card b) { return a.title.compareToIgnoreCase(b.title); }
+            public int compare(Card a, Card b) {
+                boolean ma = best.contains(a), mb = best.contains(b);
+                if (ma != mb) return ma ? -1 : 1;
+                return a.title.compareToIgnoreCase(b.title);
+            }
         });
         for (final Card c : cards) {
             LinearLayout r = Ui.horizontal(this);

@@ -33,7 +33,8 @@ public final class Prefs {
     public static String autoBackupTree(Context c) { return p(c).getString("ab_tree", null); }
     /** 0 = on every change, 1 = daily, 7 = weekly. */
     public static int autoBackupInterval(Context c) { return p(c).getInt("ab_interval", 1); }
-    public static int autoBackupKeep(Context c) { return p(c).getInt("ab_keep", 10); }
+    /** 1 (default) = one backup file that is overwritten each time; more = keep that many dated copies. */
+    public static int autoBackupKeep(Context c) { return p(c).getInt("ab_keep2", 1); }
     public static boolean otpAfterFill(Context c) { return p(c).getBoolean("otp_after_fill", true); }
 
     public static void put(Context c, String key, Object v) {

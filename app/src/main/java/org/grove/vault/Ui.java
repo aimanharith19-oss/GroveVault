@@ -84,31 +84,31 @@ public final class Ui {
         ACCENT = Prefs.accent(a);
         ON_ACCENT = 0xFFFFFFFF;
         if (dark) {
-            BG = 0xFF202020;       // Mica (dark)
-            SURFACE = 0xFF2B2B2B;  // card
-            SURFACE2 = 0xFF323232; // control / flyout
-            TEXT = 0xFFFFFFFF;
-            SUB = 0xFFC5C5C5;
-            DIVIDER = 0x15FFFFFF;
-            DANGER = 0xFFFF5A4E;
-            WARN = 0xFFF0A30A;
+            BG = 0xFF121316;
+            SURFACE = 0xFF1E1F24;  // cards
+            SURFACE2 = 0xFF2A2C32; // search box, text boxes, chips
+            TEXT = 0xFFE4E5EA;
+            SUB = 0xFFA9ACB4;
+            DIVIDER = 0x1FFFFFFF;
+            DANGER = 0xFFFFB4AB;
+            WARN = 0xFFFFB95C;
             a.setTheme(translucent ? R.style.AppTranslucentDark : R.style.AppDark);
         } else {
-            BG = 0xFFF3F3F3;       // Mica (light)
-            SURFACE = 0xFFFBFBFB;
-            SURFACE2 = 0xFFFFFFFF;
-            TEXT = 0xFF1B1B1B;
-            SUB = 0xFF5F5F5F;
-            DIVIDER = 0x12000000;
-            DANGER = 0xFFE51400;
-            WARN = 0xFFC27D00;
+            BG = 0xFFF8F9FC;
+            SURFACE = 0xFFFFFFFF;
+            SURFACE2 = 0xFFECEEF3;
+            TEXT = 0xFF1B1C20;
+            SUB = 0xFF5F6368;
+            DIVIDER = 0x1A000000;
+            DANGER = 0xFFBA1A1A;
+            WARN = 0xFFB25E00;
             a.setTheme(translucent ? R.style.AppTranslucent : R.style.AppLight);
         }
         if (translucent) {
             if (!Prefs.allowScreenshots(a)) a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             return;
         }
-        a.getWindow().setStatusBarColor(blend(BG, ACCENT, 0.06f));
+        a.getWindow().setStatusBarColor(BG);
         a.getWindow().setNavigationBarColor(BG);
         int flags = a.getWindow().getDecorView().getSystemUiVisibility();
         if (!dark) flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | 0x10; // light nav bar (API 26)
@@ -127,44 +127,22 @@ public final class Ui {
 
     public static final Typeface LIGHT = Typeface.create("sans-serif", Typeface.NORMAL);
     public static final Typeface SEMI = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-    /** Fluent corner radii: 4dp controls, 8dp cards and flyouts. */
-    public static final float R_CONTROL = 4, R_CARD = 8;
+    /** Material corner radii: 12dp controls, 16dp cards, pill buttons. */
+    public static final float R_CONTROL = 12, R_CARD = 16, R_PILL = 24;
 
-    /** Fluent card: layer fill with a hairline stroke and 8dp corners. */
+    /** Material card: a rounded surface. */
     public static GradientDrawable card(Context c) {
-        return stroke(SURFACE, DIVIDER, Math.max(1, dp(c, 1)), dp(c, R_CARD));
+        return round(SURFACE, dp(c, R_CARD));
     }
 
-    /** Pressed-state overlay on top of a background (Fluent's "subtle fill"). */
+    /** Material ripple on top of a background (hardware-drawn, smooth). */
     public static android.graphics.drawable.Drawable pressable(Context c, android.graphics.drawable.Drawable normal, float radiusPx) {
-        android.graphics.drawable.StateListDrawable st = new android.graphics.drawable.StateListDrawable();
-        android.graphics.drawable.Drawable over = round(dark ? 0x14FFFFFF : 0x0A000000, radiusPx);
-        android.graphics.drawable.Drawable pressed = normal == null ? over : new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{normal, over});
-        st.addState(new int[]{android.R.attr.state_pressed}, pressed);
-        st.addState(new int[]{}, normal == null ? new android.graphics.drawable.ColorDrawable(0) : normal);
-        st.setExitFadeDuration(150);
-        return st;
+        int rc = dark ? 0x33FFFFFF : 0x1F000000;
+        return new android.graphics.drawable.RippleDrawable(ColorStateList.valueOf(rc), normal, round(0xFFFFFFFF, radiusPx));
     }
 
-    /** Fluent press: a slight shrink while pressed (no tilt). */
-    public static void tilt(final View v) {
-        v.setOnTouchListener(new View.OnTouchListener() {
-            public boolean onTouch(View view, android.view.MotionEvent e) {
-                if (!view.isClickable()) return false;
-                switch (e.getActionMasked()) {
-                    case android.view.MotionEvent.ACTION_DOWN:
-                        view.animate().scaleX(0.98f).scaleY(0.98f).setDuration(80).start();
-                        break;
-                    case android.view.MotionEvent.ACTION_UP:
-                    case android.view.MotionEvent.ACTION_CANCEL:
-                        view.animate().scaleX(1).scaleY(1).setDuration(200)
-                                .setInterpolator(new android.view.animation.DecelerateInterpolator(2f)).start();
-                        break;
-                }
-                return false;
-            }
-        });
-    }
+    /** Presses are shown by the ripple; nothing to animate here (kept for callers). */
+    public static void tilt(final View v) {}
 
     // ---------------------------------------------------------------- basics
 
@@ -217,7 +195,7 @@ public final class Ui {
         t.setText(s);
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
         t.setTextColor(color);
-        t.setTypeface(bold || sp >= 19 ? SEMI : Typeface.DEFAULT); // Fluent: titles semibold, body regular
+        t.setTypeface(bold ? SEMI : Typeface.DEFAULT);
         return t;
     }
 
@@ -238,27 +216,25 @@ public final class Ui {
     public static final int MATCH = ViewGroup.LayoutParams.MATCH_PARENT;
     public static final int WRAP = ViewGroup.LayoutParams.WRAP_CONTENT;
 
-    /** Fluent accent button: filled with the accent, 4dp corners. */
+    /** Material filled button (pill). */
     public static TextView button(Context c, String label, View.OnClickListener l) {
         TextView b = text(c, label, 15, ON_ACCENT, true);
         b.setGravity(Gravity.CENTER);
-        b.setMinHeight(dp(c, 40));
-        b.setPadding(dp(c, 20), dp(c, 8), dp(c, 20), dp(c, 8));
-        b.setBackground(pressable(c, round(ACCENT, dp(c, R_CONTROL)), dp(c, R_CONTROL)));
+        b.setMinHeight(dp(c, 48));
+        b.setPadding(dp(c, 24), dp(c, 10), dp(c, 24), dp(c, 10));
+        b.setBackground(pressable(c, round(ACCENT, dp(c, R_PILL)), dp(c, R_PILL)));
         b.setOnClickListener(l);
-        tilt(b);
         return b;
     }
 
-    /** Fluent standard button: neutral fill with a hairline stroke. */
+    /** Material tonal button (pill, light accent fill). */
     public static TextView flatButton(Context c, String label, View.OnClickListener l) {
-        TextView b = text(c, label, 15, TEXT, false);
+        TextView b = text(c, label, 15, dark ? blend(ACCENT, 0xFFFFFFFF, 0.55f) : blend(ACCENT, 0xFF000000, 0.25f), true);
         b.setGravity(Gravity.CENTER);
-        b.setMinHeight(dp(c, 40));
-        b.setPadding(dp(c, 16), dp(c, 8), dp(c, 16), dp(c, 8));
-        b.setBackground(pressable(c, stroke(SURFACE2, DIVIDER, Math.max(1, dp(c, 1)), dp(c, R_CONTROL)), dp(c, R_CONTROL)));
+        b.setMinHeight(dp(c, 44));
+        b.setPadding(dp(c, 20), dp(c, 8), dp(c, 20), dp(c, 8));
+        b.setBackground(pressable(c, round(blend(SURFACE2, ACCENT, dark ? 0.22f : 0.14f), dp(c, R_PILL)), dp(c, R_PILL)));
         b.setClickable(true);
-        tilt(b);
         b.setOnClickListener(l);
         return b;
     }
@@ -283,13 +259,16 @@ public final class Ui {
         return true;
     }
 
-    /** Rounded colour tile with the title's first letter (used until the site icon arrives). */
+    /** Round avatar with the title's first letter (until the site icon arrives). */
     public static TextView letterTile(Context c, String title, int color, int sizeDp) {
         String l = title == null || title.trim().length() == 0 ? "#" : title.trim().substring(0, 1).toUpperCase();
         TextView t = text(c, l, sizeDp * 0.42f, 0xFFFFFFFF, true);
         t.setGravity(Gravity.CENTER);
         t.setIncludeFontPadding(false);
-        t.setBackground(round(color, dp(c, sizeDp >= 48 ? R_CARD : R_CONTROL)));
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(color);
+        t.setBackground(g);
         t.setLayoutParams(lp(dp(c, sizeDp), dp(c, sizeDp)));
         return t;
     }
@@ -305,7 +284,11 @@ public final class Ui {
         final String key = IconCache.keyFor(card);
         if (key == null) return f;
         final android.widget.ImageView iv = new android.widget.ImageView(c);
-        iv.setBackground(round(0xFFFFFFFF, dp(c, sizeDp >= 48 ? R_CARD : R_CONTROL)));
+        GradientDrawable ivb = new GradientDrawable();
+        ivb.setShape(GradientDrawable.OVAL);
+        ivb.setColor(0xFFFFFFFF);
+        ivb.setStroke(Math.max(1, dp(c, 1)), DIVIDER);
+        iv.setBackground(ivb);
         iv.setClipToOutline(true);
         int pad = Math.round(dp(c, sizeDp) * 0.14f);
         iv.setPadding(pad, pad, pad, pad);
@@ -339,102 +322,69 @@ public final class Ui {
         }
     }
 
-    /** Icon-only button with a text glyph (keeps the APK free of image assets). */
+    /** Icon-only button (round ripple); known emoji are drawn as line icons in the theme's colour. */
     public static TextView iconButton(Context c, String glyph, View.OnClickListener l) {
         int res = iconFor(glyph);
-        TextView t = text(c, res != 0 ? "" : glyph, 18, TEXT, false);
-        t.setTypeface(Typeface.DEFAULT);
+        TextView t = text(c, res != 0 ? "" : glyph, 20, TEXT, false);
         t.setGravity(Gravity.CENTER);
-        t.setLayoutParams(lp(dp(c, 44), dp(c, 44)));
+        t.setLayoutParams(lp(dp(c, 48), dp(c, 48)));
+        android.graphics.drawable.Drawable rip = pressable(c, null, dp(c, 24));
         if (res != 0) {
-            // emoji icons are coloured; use a line icon in the theme's text colour instead (Fluent style)
             android.graphics.drawable.Drawable ic = c.getDrawable(res).mutate();
             ic.setTint(TEXT);
-            android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{pressable(c, null, dp(c, R_CONTROL)), ic});
+            android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{rip, ic});
             ld.setLayerGravity(1, Gravity.CENTER);
-            ld.setLayerSize(1, dp(c, 20), dp(c, 20));
+            ld.setLayerSize(1, dp(c, 22), dp(c, 22));
             t.setBackground(ld);
             t.setTag(R.id.grove_icon, Boolean.TRUE);
             t.setContentDescription(glyph);
-        } else t.setBackground(pressable(c, null, dp(c, R_CONTROL)));
+        } else t.setBackground(rip);
         t.setClickable(true);
         t.setOnClickListener(l);
         return t;
     }
 
-    /**
-     * Fluent page header (like Grove Launcher's settings): a back arrow and a 28sp semibold title; on the home page
-     * just the app name. Actions go to the command bar at the bottom.
-     */
+    /** Material top app bar: back arrow, title, and the page's actions on the right. */
     public static LinearLayout topBar(final Activity a, String title, boolean back, View... actions) {
         LinearLayout h = horizontal(a);
         h.setGravity(Gravity.CENTER_VERTICAL);
-        h.setPadding(back ? dp(a, 6) : dp(a, 20), dp(a, 12), dp(a, 16), dp(a, 8));
+        h.setMinimumHeight(dp(a, 64));
+        h.setPadding(back ? dp(a, 4) : dp(a, 20), dp(a, 4), dp(a, 8), dp(a, 4));
         if (back) {
             TextView b = iconButton(a, "\u2190", new View.OnClickListener() {
                 public void onClick(View v) { a.onBackPressed(); }
             });
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
             b.setContentDescription("Back");
             h.addView(b);
         }
-        if (title != null && title.length() > 0) {
-            TextView t = text(a, title, 28, TEXT, true);
-            t.setSingleLine(true);
-            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            t.setTag("grove_title");
-            t.setPadding(back ? dp(a, 6) : 0, 0, 0, 0);
-            h.addView(t, lpw(1));
+        TextView t = text(a, title == null ? "" : title, back ? 22 : 28, TEXT, !back);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setTag("grove_title");
+        t.setPadding(back ? dp(a, 8) : 0, 0, dp(a, 8), 0);
+        h.addView(t, lpw(1));
+        if (actions != null) for (View v : actions) {
+            if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
+            if (v instanceof TextView && v.getTag(R.id.grove_icon) == null && ((TextView) v).getText().length() > 2) {
+                // text action (e.g. "Save"): Material filled pill
+                TextView tv = (TextView) v;
+                tv.setTextColor(ON_ACCENT);
+                tv.setTypeface(SEMI);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                tv.setGravity(Gravity.CENTER);
+                tv.setPadding(dp(a, 18), 0, dp(a, 18), 0);
+                tv.setBackground(pressable(a, round(ACCENT, dp(a, R_PILL)), dp(a, R_PILL)));
+                LinearLayout.LayoutParams p = lp(WRAP, dp(a, 40));
+                p.setMargins(dp(a, 6), 0, dp(a, 6), 0);
+                h.addView(tv, p);
+            } else h.addView(v, lp(dp(a, 48), dp(a, 48)));
         }
-        appBar(a, actions);
         return h;
     }
 
-    /** Fills the bottom application bar: round outlined buttons for glyphs, lowercase words for text actions. */
-    public static void appBar(Activity a, View... actions) {
-        View root = a.getWindow().getDecorView().findViewWithTag("grove_appbar");
-        if (!(root instanceof LinearLayout)) return;
-        LinearLayout bar = (LinearLayout) root;
-        bar.removeAllViews();
-        if (actions == null || actions.length == 0) {
-            bar.setVisibility(View.GONE);
-            return;
-        }
-        View sp = new View(a);
-        bar.addView(sp, new LinearLayout.LayoutParams(0, 1, 1)); // a bare View with WRAP height would fill the screen
-        for (View v : actions) {
-            if (v.getParent() instanceof ViewGroup) ((ViewGroup) v.getParent()).removeView(v);
-            if (v instanceof TextView) {
-                TextView t = (TextView) v;
-                String s = t.getText().toString();
-                if (t.getTag(R.id.grove_icon) != null) {
-                    LinearLayout.LayoutParams p = lp(dp(a, 48), dp(a, 44));
-                    p.setMargins(dp(a, 2), 0, dp(a, 2), 0);
-                    bar.addView(t, p);
-                } else if (s.length() <= 2) {
-                    t.setBackground(pressable(a, null, dp(a, R_CONTROL)));
-                    t.setTextColor(TEXT);
-                    t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
-                    LinearLayout.LayoutParams p = lp(dp(a, 48), dp(a, 44));
-                    p.setMargins(dp(a, 2), 0, dp(a, 2), 0);
-                    bar.addView(t, p);
-                } else {
-                    // text command (e.g. "Save"): the accent button
-                    t.setTextColor(ON_ACCENT);
-                    t.setTypeface(SEMI);
-                    t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-                    t.setGravity(Gravity.CENTER);
-                    t.setPadding(dp(a, 18), 0, dp(a, 18), 0);
-                    t.setBackground(pressable(a, round(ACCENT, dp(a, R_CONTROL)), dp(a, R_CONTROL)));
-                    LinearLayout.LayoutParams p = lp(WRAP, dp(a, 38));
-                    p.setMargins(dp(a, 6), 0, dp(a, 6), 0);
-                    bar.addView(t, p);
-                }
-            } else bar.addView(v);
-        }
-        View end = new View(a);
-        bar.addView(end, lp(dp(a, 8), 1));
-        bar.setVisibility(View.VISIBLE);
-    }
+    /** Kept for callers: actions now go in the top app bar. */
+    public static void appBar(Activity a, View... actions) {}
 
     public static View divider(Context c) {
         View v = new View(c);
@@ -443,39 +393,34 @@ public final class Ui {
         return v;
     }
 
-    /** Fluent settings group header: 14sp semibold. */
+    /** Material list subheader: accent, 14sp medium. */
     public static TextView section(Context c, String s) {
-        TextView t = text(c, s, 14, TEXT, true);
+        TextView t = text(c, s, 14, dark ? blend(ACCENT, 0xFFFFFFFF, 0.45f) : ACCENT, true);
         t.setPadding(dp(c, 20), dp(c, 20), dp(c, 20), dp(c, 6));
         t.setTag("grove_section"); // pivotize() turns these into tabs
         return t;
     }
 
-    /** Fluent settings card: a rounded card per row, title + secondary text. */
+    /** Material list item: 16sp title, 14sp supporting text, ripple. */
     public static LinearLayout row(Context c, String title, String subtitle, View.OnClickListener l) {
         LinearLayout r = horizontal(c);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setMinimumHeight(dp(c, 64));
-        r.setPadding(dp(c, 16), dp(c, 12), dp(c, 16), dp(c, 12));
+        r.setMinimumHeight(dp(c, subtitle != null && subtitle.length() > 0 ? 72 : 56));
+        r.setPadding(dp(c, 20), dp(c, 10), dp(c, 16), dp(c, 10));
         LinearLayout tx = vertical(c);
-        TextView tt = text(c, title, 15, TEXT, false);
-        tx.addView(tt);
+        tx.addView(text(c, title, 16, TEXT, false));
         if (subtitle != null && subtitle.length() > 0) {
-            TextView s = text(c, subtitle, 12.5f, SUB, false);
+            TextView s = text(c, subtitle, 14, SUB, false);
             s.setPadding(0, dp(c, 2), 0, 0);
             tx.addView(s);
         }
         r.addView(tx, lpw(1));
-        r.setBackground(card(c));
         if (l != null) {
-            r.setBackground(pressable(c, card(c), dp(c, R_CARD)));
+            r.setBackground(pressable(c, null, 0));
             r.setClickable(true);
             r.setOnClickListener(l);
-            TextView chev = text(c, "\u203A", 22, SUB, false);
-            chev.setPadding(dp(c, 12), 0, 0, dp(c, 2));
-            r.addView(chev);
         }
-        r.setLayoutParams(margins(c, MATCH, WRAP, 16, 2, 16, 2));
+        r.setLayoutParams(lp(MATCH, WRAP));
         return r;
     }
 
@@ -492,7 +437,7 @@ public final class Ui {
         s.setThumbTintList(new ColorStateList(states, new int[]{0xFFFFFFFF, dark ? 0xFFBBBBBB : 0xFF777777}));
         s.setTrackTintList(new ColorStateList(states, new int[]{ACCENT, dark ? 0xFF555555 : 0xFFBBBBBB}));
         r.addView(s);
-        r.setBackground(pressable(c, card(c), dp(c, R_CARD)));
+        r.setBackground(pressable(c, null, 0));
         r.setClickable(true);
         r.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -508,32 +453,19 @@ public final class Ui {
         return s;
     }
 
-    /** Fluent text box: rounded fill, hairline border, accent underline while typing. */
+    /** Material filled text field: rounded, tinted fill, accent outline while typing. */
     public static EditText edit(Context c, String hint, int inputType) {
         EditText e = new EditText(c);
         e.setHint(hint);
         e.setInputType(inputType);
         e.setTextColor(TEXT);
         e.setHintTextColor(SUB);
-        e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        e.setPadding(dp(c, 12), dp(c, 10), dp(c, 12), dp(c, 10));
-        e.setMinHeight(dp(c, 40));
-        int fill = dark ? 0x0FFFFFFF : 0xB3FFFFFF, r = dp(c, R_CONTROL);
-        GradientDrawable box = stroke(fill, dark ? 0x14FFFFFF : 0x0F000000, Math.max(1, dp(c, 1)), r);
-        GradientDrawable boxF = stroke(dark ? 0xFF1F1F1F : 0xFFFFFFFF, dark ? 0x14FFFFFF : 0x0F000000, Math.max(1, dp(c, 1)), r);
-        GradientDrawable line = round(ACCENT, 0);
-        GradientDrawable lineN = round(dark ? 0x8AFFFFFF : 0x72000000, 0);
-        android.graphics.drawable.LayerDrawable focused = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{boxF, line});
-        focused.setLayerGravity(1, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL);
-        focused.setLayerHeight(1, dp(c, 2));
-        focused.setLayerInset(1, r / 2, 0, r / 2, 0);
-        android.graphics.drawable.LayerDrawable normal = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{box, lineN});
-        normal.setLayerGravity(1, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL);
-        normal.setLayerHeight(1, Math.max(1, dp(c, 1)));
-        normal.setLayerInset(1, r / 2, 0, r / 2, 0);
+        e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        e.setPadding(dp(c, 16), dp(c, 14), dp(c, 16), dp(c, 14));
+        e.setMinHeight(dp(c, 52));
         android.graphics.drawable.StateListDrawable st = new android.graphics.drawable.StateListDrawable();
-        st.addState(new int[]{android.R.attr.state_focused}, focused);
-        st.addState(new int[]{}, normal);
+        st.addState(new int[]{android.R.attr.state_focused}, stroke(SURFACE2, ACCENT, dp(c, 2), dp(c, R_CONTROL)));
+        st.addState(new int[]{}, round(SURFACE2, dp(c, R_CONTROL)));
         e.setBackground(st);
         // Ask the keyboard not to learn or store what's typed here.
         e.setImeOptions(e.getImeOptions() | android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
@@ -620,7 +552,7 @@ public final class Ui {
             int sel = Math.round(pos);
             for (int k = 0; k < n; k++) {
                 TextView t = (TextView) row.getChildAt(k);
-                t.setTextColor(k == sel ? TEXT : SUB);
+                t.setTextColor(k == sel ? (dark ? blend(ACCENT, 0xFFFFFFFF, 0.45f) : ACCENT) : SUB);
                 t.setTypeface(k == sel ? SEMI : Typeface.DEFAULT);
             }
         }
@@ -851,8 +783,6 @@ public final class Ui {
                 if (k == page[0]) return;
                 page[0] = k;
                 show.run();
-                c.setLayoutAnimation(fadeUp(0.03f));
-                c.scheduleLayoutAnimation();
                 sv.scrollTo(0, 0);
                 ph.animateTo(k);
             }
@@ -870,8 +800,6 @@ public final class Ui {
                 public void on(Integer dir) {
                     page[0] += dir;
                     show.run();
-                    c.setLayoutAnimation(fadeUp(0.03f));
-                    c.scheduleLayoutAnimation();
                     sv.scrollTo(0, 0);
                     ph.animateTo(page[0]);
                 }
@@ -884,8 +812,8 @@ public final class Ui {
         final android.app.Dialog d = new android.app.Dialog(a, dark ? R.style.MetroDialogDark : R.style.MetroDialogLight);
         d.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
         LinearLayout l = vertical(a);
-        l.setBackground(stroke(SURFACE2, dark ? 0x33000000 : 0x1A000000, Math.max(1, dp(a, 1)), dp(a, R_CARD)));
-        l.setElevation(dp(a, 16));
+        l.setBackground(round(blend(SURFACE, ACCENT, dark ? 0.08f : 0.05f), dp(a, 12)));
+        l.setElevation(dp(a, 8));
         l.setPadding(dp(a, 4), dp(a, 4), dp(a, 4), dp(a, 4));
         for (int i = 0; i < items.length; i++) {
             final int idx = i;
@@ -965,16 +893,16 @@ public final class Ui {
         return s;
     }
 
-    /** Fluent pill toggle. */
+    /** Material filter chip. */
     public static TextView chip(Context c, String label, boolean selected, View.OnClickListener l) {
-        TextView t = text(c, label, 14, selected ? ON_ACCENT : TEXT, selected);
-        t.setPadding(dp(c, 14), dp(c, 6), dp(c, 14), dp(c, 6));
+        TextView t = text(c, (selected ? "\u2713 " : "") + label, 14, TEXT, selected);
+        t.setPadding(dp(c, 14), dp(c, 7), dp(c, 14), dp(c, 7));
         t.setSingleLine(true);
-        t.setBackground(pressable(c, selected ? round(ACCENT, dp(c, 16)) : stroke(SURFACE2, DIVIDER, Math.max(1, dp(c, 1)), dp(c, 16)), dp(c, 16)));
+        t.setBackground(pressable(c, selected ? round(blend(SURFACE2, ACCENT, 0.28f), dp(c, 8)) : stroke(BG, dark ? 0x55FFFFFF : 0x40000000, Math.max(1, dp(c, 1)), dp(c, 8)), dp(c, 8)));
         t.setOnClickListener(l);
         t.setClickable(true);
         LinearLayout.LayoutParams p = lp(WRAP, WRAP);
-        p.setMargins(0, 0, dp(c, 6), 0);
+        p.setMargins(0, 0, dp(c, 8), 0);
         t.setLayoutParams(p);
         return t;
     }
@@ -1002,31 +930,24 @@ public final class Ui {
         return lt;
     }
 
-    /** Replays the entrance animation on a list (after switching tabs or searching). */
-    public static void listIn(android.widget.AbsListView l) {
-        l.setLayoutAnimation(fadeUp(0.04f));
-        l.scheduleLayoutAnimation();
-    }
+    /** No-op: list entrance animations made scrolling stutter. */
+    public static void listIn(android.widget.AbsListView l) {}
 
     /** Root: Mica-like background (a faint wash of the accent), page content, and the command bar at the bottom. */
     public static LinearLayout screen(Activity a) {
         LinearLayout outer = vertical(a);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{
-                blend(BG, ACCENT, 0.06f), BG, BG});
-        outer.setBackground(g);
+        outer.setBackgroundColor(BG);
         outer.setFitsSystemWindows(true);
         outer.setFilterTouchesWhenObscured(true); // ignore taps while another app draws over us (tapjacking)
         LinearLayout content = vertical(a);
-        content.setLayoutTransition(smoothChanges());
-        content.setLayoutAnimation(fadeUp(0.06f)); // the page's parts rise in one after another when it opens
         outer.addView(content, new LinearLayout.LayoutParams(MATCH, 0, 1));
         LinearLayout bar = horizontal(a);
         bar.setTag("grove_appbar");
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setMinimumHeight(dp(a, 56));
+        bar.setMinimumHeight(dp(a, 72));
         bar.setPadding(dp(a, 8), dp(a, 6), dp(a, 8), dp(a, 6));
         GradientDrawable bb = new GradientDrawable();
-        bb.setColor(dark ? 0xFF1C1C1C : 0xFFFAFAFA);
+        bb.setColor(blend(SURFACE, ACCENT, dark ? 0.06f : 0.04f));
         android.graphics.drawable.LayerDrawable top = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{bb, round(DIVIDER, 0)});
         top.setLayerGravity(1, Gravity.TOP | Gravity.FILL_HORIZONTAL);
         top.setLayerHeight(1, Math.max(1, dp(a, 1)));
@@ -1068,8 +989,8 @@ public final class Ui {
             }
         };
         if (title != null) {
-            TextView t = text(c, title, 20, TEXT, true);
-            t.setPadding(dp(c, 24), dp(c, 24), dp(c, 24), dp(c, 8));
+            TextView t = text(c, title, 22, TEXT, false);
+            t.setPadding(dp(c, 24), dp(c, 24), dp(c, 24), dp(c, 12));
             b.setCustomTitle(t);
         }
         return b;
@@ -1086,24 +1007,18 @@ public final class Ui {
 
     static void metro(AlertDialog d) {
         Context c = d.getContext();
-        if (d.getWindow() != null)
-            d.getWindow().setBackgroundDrawable(stroke(SURFACE2, dark ? 0x33000000 : 0x1A000000, Math.max(1, dp(c, 1)), dp(c, R_CARD)));
+        if (d.getWindow() != null) d.getWindow().setBackgroundDrawable(round(blend(SURFACE, ACCENT, dark ? 0.08f : 0.05f), dp(c, 28)));
         int[] which = {DialogInterface.BUTTON_POSITIVE, DialogInterface.BUTTON_NEGATIVE, DialogInterface.BUTTON_NEUTRAL};
         for (int w : which) {
             android.widget.Button btn = d.getButton(w);
             if (btn == null || btn.getVisibility() != View.VISIBLE) continue;
-            boolean primary = w == DialogInterface.BUTTON_POSITIVE;
             btn.setAllCaps(false);
-            btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-            btn.setTypeface(primary ? SEMI : Typeface.DEFAULT);
-            btn.setTextColor(primary ? ON_ACCENT : TEXT);
-            int in = dp(c, 4);
-            android.graphics.drawable.Drawable bgd = primary ? round(ACCENT, dp(c, R_CONTROL))
-                    : stroke(dark ? 0xFF3A3A3A : 0xFFFBFBFB, DIVIDER, Math.max(1, dp(c, 1)), dp(c, R_CONTROL));
-            btn.setBackground(new android.graphics.drawable.InsetDrawable(pressable(c, bgd, dp(c, R_CONTROL)), in));
-            btn.setMinWidth(dp(c, 96));
-            btn.setMinHeight(dp(c, 48));
-            btn.setPadding(dp(c, 18), 0, dp(c, 18), 0);
+            btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            btn.setTypeface(SEMI);
+            btn.setTextColor(dark ? blend(ACCENT, 0xFFFFFFFF, 0.45f) : ACCENT);
+            btn.setBackground(pressable(c, null, dp(c, 20)));
+            btn.setMinWidth(dp(c, 64));
+            btn.setPadding(dp(c, 14), 0, dp(c, 14), 0);
         }
     }
 

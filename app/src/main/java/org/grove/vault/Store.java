@@ -123,16 +123,40 @@ public final class Store {
         try {
             Uri tree = Uri.parse(Prefs.autoBackupTree(c));
             Uri dir = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
-            Uri doc = DocumentsContract.createDocument(c.getContentResolver(), dir, "application/octet-stream", "grove-backup-" + stamp() + ".grove");
+            int keep = Prefs.autoBackupKeep(c);
+            Uri doc;
+            if (keep <= 1) {
+                // one file, overwritten every time (no pile of copies)
+                doc = findChild(c, tree, BACKUP_NAME);
+                if (doc == null) doc = DocumentsContract.createDocument(c.getContentResolver(), dir, "application/octet-stream", BACKUP_NAME);
+            } else {
+                doc = DocumentsContract.createDocument(c.getContentResolver(), dir, "application/octet-stream", "grove-backup-" + stamp() + ".grove");
+            }
             if (doc == null) throw new IOException("Could not create backup file");
             writeUri(c, doc, data);
             Prefs.put(c, "ab_last", now);
             Prefs.put(c, "ab_error", null);
-            prune(c, tree, Prefs.autoBackupKeep(c));
+            if (keep > 1) prune(c, tree, keep);
         } catch (Exception e) {
             Prefs.put(c, "ab_error", e.getMessage() == null ? e.toString() : e.getMessage());
             Prefs.put(c, "ab_error_time", now);
         }
+    }
+
+    public static final String BACKUP_NAME = "GroveVault-backup.grove";
+
+    /** The document with this exact name in the backup folder, or null. */
+    private static Uri findChild(Context c, Uri tree, String name) {
+        Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+        Cursor cur = c.getContentResolver().query(children, new String[]{
+                DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null);
+        if (cur == null) return null;
+        try {
+            while (cur.moveToNext()) if (name.equals(cur.getString(1))) return DocumentsContract.buildDocumentUriUsingTree(tree, cur.getString(0));
+        } finally {
+            cur.close();
+        }
+        return null;
     }
 
     private static void prune(Context c, Uri tree, int keep) {

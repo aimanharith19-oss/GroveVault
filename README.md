@@ -108,14 +108,14 @@ An offline, open-source password manager for **Android and Windows**. It has the
 
 **Android app:**
 
-**Without Gradle:** run `./build.sh`. It uses aapt2, javac, dx and uber-apk-signer, and expects them in `../tools`:
+**Without Gradle:** run `./build.sh`. It uses aapt2, javac, d8 and apksig, and expects them in `../tools` (or `TOOLS=`):
 
 | Tool | Where it comes from |
 |---|---|
-| `../tools/ap/android-34/android.jar` | `git clone --sparse https://github.com/Sable/android-platforms` |
-| `../tools/prebuilt/linux/aapt2_64` | extracted from the Apktool 2.10 jar |
-| `../tools/d2j/*/lib/dx-*.jar` | dex2jar 2.4 release |
-| `../tools/uber.jar` | uber-apk-signer 1.3.0 |
+| `tools/ap/android-34/android.jar` | `raw.githubusercontent.com/Sable/android-platforms/master/android-34/android.jar` |
+| `tools/aapt2` | `com.android.tools.build:aapt2:8.7.3-12006047:linux` (Google Maven) |
+| `tools/r8.jar` | `com.android.tools:r8:8.5.35` (Google Maven) |
+| `tools/apksig.jar` + `tools/signer/Sign.class` | `com.android.tools.build:apksig:8.7.3`, and `tools-src/Sign.java` compiled against it |
 
 **With Android Studio:** open the folder. The Gradle files are included.
 

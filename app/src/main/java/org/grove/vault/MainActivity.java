@@ -36,20 +36,19 @@ import java.util.Map;
 
 /** Card list with search, filters (labels, favourites, audit, trash, templates) and the main menu. */
 public class MainActivity extends BaseActivity {
-    private String filter = "all";
+    private String filter = "home";
     private String query = "";
     private boolean searching;
     private final List<Card> shown = new ArrayList<Card>();
     private Map<String, List<Card>> reused;
     private Adapter adapter;
-    private Ui.PivotHeader chips;
     private TextView empty;
     private EditText search;
 
     @Override
     protected void onCreate(android.os.Bundle b) {
         super.onCreate(b);
-        if (b != null) filter = b.getString("filter", "all");
+        if (b != null) filter = b.getString("filter", "home");
     }
 
     @Override
@@ -65,18 +64,17 @@ public class MainActivity extends BaseActivity {
         maybeWarnExpiring();
     }
 
-    // ================================================================ home screen
-    // Search bar · collection tabs (All, Favourites, Logins, Cards, Notes, Passkeys, Codes) · security card ·
-    // Recent row · one A–Z list with a letter scrubber. Swipe a row right to copy the password, left to copy the
-    // username (or the 2FA code); long-press for more.
+    // ================================================================ home screen (Material / Bitwarden style)
+    // Top bar · search · overview (Favourites, Types, Folders) or a list · FAB · bottom navigation.
+    // Swipe a card right to copy the password, left to copy the username (code on Codes); ⋮ or long-press for more.
 
-    private static final String[] KINDS = {"all", "fav", "logins", "cards", "notes", "passkeys", "codes"};
-    private static final String[] KIND_NAMES = {"All", "Favourites", "Logins", "Cards", "Notes", "Passkeys", "Codes"};
-
+    private static final String HOME = "home";
     private ListView list;
     private LinearLayout recentBox, recentRow, securityBox;
     private LinearLayout scrubber;
-    private final List<Object> rows = new ArrayList<Object>(); // String = letter header, Card = card
+    private TextView titleView, backBtn;
+    private LinearLayout navBar;
+    private final List<Object> rows = new ArrayList<Object>(); // String "§x" = subheader, "x" = letter, Nav, Card
     private final android.os.Handler ticker = new android.os.Handler();
     private final Runnable tick = new Runnable() {
         public void run() {
@@ -86,6 +84,14 @@ public class MainActivity extends BaseActivity {
             }
         }
     };
+
+    /** An overview row (type, folder, trash…) that opens a filtered list. */
+    private static class Nav {
+        final int icon;
+        final String title, key;
+        final int count;
+        Nav(int icon, String title, int count, String key) { this.icon = icon; this.title = title; this.count = count; this.key = key; }
+    }
 
     static String kind(Card c) {
         if (c.first(Field.OTP) != null && c.password().length() == 0 && c.login().length() == 0) return "codes";
@@ -97,45 +103,91 @@ public class MainActivity extends BaseActivity {
     static boolean inKind(Card c, String k) {
         if (k.equals("passkeys")) return !c.passkeys().isEmpty();
         if (k.equals("codes")) return c.first(Field.OTP) != null;
-        if (k.equals("logins")) return kind(c).equals("logins");
         return kind(c).equals(k);
+    }
+
+    private String filterTitle(Vault v) {
+        if (filter.startsWith("label:")) { Label l = v.findLabel(filter.substring(6)); return l == null ? "Folder" : l.name; }
+        switch (filter) {
+            case "all": return "All items";
+            case "fav": return "Favourites";
+            case "logins": return "Logins";
+            case "cards": return "Cards";
+            case "notes": return "Notes";
+            case "passkeys": return "Passkeys";
+            case "codes": return "Codes";
+            case "nolabel": return "No folder";
+            case "weak": return "Weak passwords";
+            case "reused": return "Reused passwords";
+            case "expiring": return "Expiring";
+            case "trash": return "Trash";
+            case "templates": return "Templates";
+            default: return "Vault";
+        }
+    }
+
+    private TextView icon(int res, final View.OnClickListener l) {
+        TextView t = Ui.iconButton(this, "", l);
+        android.graphics.drawable.Drawable ic = getDrawable(res).mutate();
+        ic.setTint(Ui.TEXT);
+        android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{Ui.pressable(this, null, Ui.dp(this, 24)), ic});
+        ld.setLayerGravity(1, Gravity.CENTER);
+        ld.setLayerSize(1, Ui.dp(this, 24), Ui.dp(this, 24));
+        t.setBackground(ld);
+        return t;
+    }
+
+    private void go(String f) {
+        filter = f;
+        if (search.getText().length() > 0) search.setText("");
+        refresh();
+        list.setSelection(0);
     }
 
     private void build() {
         LinearLayout root = Ui.screen(this);
-        TextView menuBtn = Ui.iconButton(this, "…", new View.OnClickListener() {
+        // top app bar
+        LinearLayout bar = Ui.horizontal(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setMinimumHeight(Ui.dp(this, 64));
+        bar.setPadding(Ui.dp(this, 4), 0, Ui.dp(this, 4), 0);
+        backBtn = Ui.iconButton(this, "←", new View.OnClickListener() {
+            public void onClick(View v) { go(HOME); }
+        });
+        backBtn.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 22);
+        bar.addView(backBtn, Ui.lp(Ui.dp(this, 48), Ui.dp(this, 48)));
+        titleView = Ui.text(this, "Vault", 22, Ui.TEXT, false);
+        titleView.setSingleLine(true);
+        titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        bar.addView(titleView, Ui.lpw(1));
+        bar.addView(icon(R.drawable.ic_lock, new View.OnClickListener() {
+            public void onClick(View v) { Session.lock(); }
+        }), Ui.lp(Ui.dp(this, 48), Ui.dp(this, 48)));
+        bar.addView(icon(R.drawable.ic_more, new View.OnClickListener() {
             public void onClick(View v) { showMenu(v); }
-        });
-        TextView addBtn = Ui.iconButton(this, "+", new View.OnClickListener() {
-            public void onClick(View v) { addCard(); }
-        });
-        header = Ui.topBar(this, "GroveVault", false, addBtn, menuBtn);
-        root.addView(header);
+        }), Ui.lp(Ui.dp(this, 48), Ui.dp(this, 48)));
+        root.addView(bar);
 
-        // always-visible search box with a search icon
-        search = Ui.edit(this, "Search your vault", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        // search: a rounded pill like Google's
+        search = Ui.edit(this, "Search vault", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         android.graphics.drawable.Drawable ic = getDrawable(R.drawable.ic_search).mutate();
         ic.setTint(Ui.SUB);
-        ic.setBounds(0, 0, Ui.dp(this, 18), Ui.dp(this, 18));
+        ic.setBounds(0, 0, Ui.dp(this, 22), Ui.dp(this, 22));
         search.setCompoundDrawablesRelative(ic, null, null, null);
-        search.setCompoundDrawablePadding(Ui.dp(this, 8));
+        search.setCompoundDrawablePadding(Ui.dp(this, 12));
         search.setSingleLine(true);
+        search.setBackground(Ui.round(Ui.SURFACE2, Ui.dp(this, 28)));
         search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH | android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
-        root.addView(search, Ui.margins(this, Ui.MATCH, Ui.WRAP, 16, 0, 16, 4));
+        root.addView(search, Ui.margins(this, Ui.MATCH, Ui.WRAP, 16, 0, 16, 8));
         search.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
             public void onTextChanged(CharSequence s, int a, int b, int c) {}
             public void afterTextChanged(Editable s) {
-                boolean was = searching;
                 query = s.toString().trim();
                 searching = query.length() > 0;
                 refresh();
-                if (was != searching) Ui.listIn(list);
             }
         });
-
-        chips = new Ui.PivotHeader(this);
-        root.addView(chips, Ui.lp(Ui.MATCH, Ui.WRAP));
 
         frame = new FrameLayout(this);
         root.addView(frame, Ui.lp(Ui.MATCH, 0));
@@ -145,31 +197,28 @@ public class MainActivity extends BaseActivity {
         list.setDivider(null);
         list.setSelector(new android.graphics.drawable.ColorDrawable(0));
         list.setClipToPadding(false);
-        list.setPadding(0, Ui.dp(this, 4), Ui.dp(this, 18), Ui.dp(this, 16));
+        list.setPadding(0, 0, 0, Ui.dp(this, 96)); // room above the + button
         list.setVerticalScrollBarEnabled(false);
+        list.setScrollingCacheEnabled(false);
 
-        // header: security card + recent row
         securityBox = Ui.vertical(this);
-        securityBox.setLayoutTransition(Ui.smoothChanges());
         list.addHeaderView(securityBox, null, false);
         recentBox = Ui.vertical(this);
-        recentBox.addView(sectionLabel("Recent"));
+        recentBox.addView(subheader("Recent"));
         recentRow = Ui.horizontal(this);
         recentRow.setPadding(Ui.dp(this, 12), 0, Ui.dp(this, 12), Ui.dp(this, 4));
-        android.widget.HorizontalScrollView hs = Ui.hscroll(this, recentRow);
-        recentBox.addView(hs);
+        recentBox.addView(Ui.hscroll(this, recentRow));
         list.addHeaderView(recentBox, null, false);
 
         adapter = new Adapter();
         list.setAdapter(adapter);
-        list.setLayoutAnimation(Ui.fadeUp(0.04f));
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> p, View view, int pos, long id) {
                 Object o = p.getItemAtPosition(pos);
-                if (o instanceof Card) {
-                    Card c = (Card) o;
-                    if (filter.equals("codes")) copyCode(c);
-                    else open(c);
+                if (o instanceof Nav) go(((Nav) o).key);
+                else if (o instanceof Card) {
+                    if (filter.equals("codes")) copyCode((Card) o);
+                    else open((Card) o);
                 }
             }
         });
@@ -187,7 +236,7 @@ public class MainActivity extends BaseActivity {
         scrubber = Ui.vertical(this);
         scrubber.setGravity(Gravity.CENTER_HORIZONTAL);
         FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(Ui.dp(this, 22), Ui.MATCH, Gravity.END);
-        sl.setMargins(0, Ui.dp(this, 8), Ui.dp(this, 2), Ui.dp(this, 8));
+        sl.setMargins(0, Ui.dp(this, 8), Ui.dp(this, 2), Ui.dp(this, 88));
         frame.addView(scrubber, sl);
         scrubber.setOnTouchListener(new View.OnTouchListener() {
             public boolean onTouch(View v, android.view.MotionEvent e) {
@@ -205,13 +254,75 @@ public class MainActivity extends BaseActivity {
 
         empty = Ui.text(this, "", 15, Ui.SUB, false);
         empty.setGravity(Gravity.CENTER);
-        empty.setPadding(Ui.dp(this, 40), 0, Ui.dp(this, 40), 0);
+        empty.setPadding(Ui.dp(this, 40), 0, Ui.dp(this, 40), Ui.dp(this, 80));
         frame.addView(empty, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
+
+        // + (Material floating action button)
+        TextView fab = Ui.text(this, "", 1, 0, false);
+        android.graphics.drawable.Drawable plus = getDrawable(R.drawable.ic_add).mutate();
+        plus.setTint(Ui.ON_ACCENT);
+        android.graphics.drawable.LayerDrawable fl = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                Ui.pressable(this, Ui.round(Ui.ACCENT, Ui.dp(this, 16)), Ui.dp(this, 16)), plus});
+        fl.setLayerGravity(1, Gravity.CENTER);
+        fl.setLayerSize(1, Ui.dp(this, 26), Ui.dp(this, 26));
+        fab.setBackground(fl);
+        fab.setElevation(Ui.dp(this, 6));
+        fab.setContentDescription("Add");
+        fab.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { addCard(); }
+        });
+        FrameLayout.LayoutParams fp = new FrameLayout.LayoutParams(Ui.dp(this, 56), Ui.dp(this, 56), Gravity.BOTTOM | Gravity.END);
+        fp.setMargins(0, 0, Ui.dp(this, 20), Ui.dp(this, 20));
+        frame.addView(fab, fp);
+
+        // bottom navigation
+        View b = getWindow().getDecorView().findViewWithTag("grove_appbar");
+        if (b instanceof LinearLayout) {
+            navBar = (LinearLayout) b;
+            navBar.setVisibility(View.VISIBLE);
+            navBar.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 10));
+        }
     }
 
-    private TextView sectionLabel(String s) {
-        TextView t = Ui.text(this, s, 14, Ui.TEXT, true);
-        t.setPadding(Ui.dp(this, 20), Ui.dp(this, 12), Ui.dp(this, 20), Ui.dp(this, 6));
+    private void buildNav() {
+        if (navBar == null) return;
+        navBar.removeAllViews();
+        String[] names = {"Vault", "Codes", "Generator", "Settings"};
+        int[] icons = {R.drawable.ic_shield, R.drawable.ic_timer, R.drawable.ic_refresh, R.drawable.ic_settings};
+        int sel = filter.equals("codes") ? 1 : 0;
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            LinearLayout item = Ui.vertical(this);
+            item.setGravity(Gravity.CENTER_HORIZONTAL);
+            TextView pill = Ui.text(this, "", 1, 0, false);
+            android.graphics.drawable.Drawable d = getDrawable(icons[i]).mutate();
+            d.setTint(i == sel ? Ui.TEXT : Ui.SUB);
+            android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                    Ui.round(i == sel ? Ui.blend(Ui.SURFACE2, Ui.ACCENT, 0.30f) : 0, Ui.dp(this, 16)), d});
+            ld.setLayerGravity(1, Gravity.CENTER);
+            ld.setLayerSize(1, Ui.dp(this, 24), Ui.dp(this, 24));
+            pill.setBackground(ld);
+            item.addView(pill, Ui.lp(Ui.dp(this, 64), Ui.dp(this, 32)));
+            TextView l = Ui.text(this, names[i], 12, i == sel ? Ui.TEXT : Ui.SUB, i == sel);
+            l.setPadding(0, Ui.dp(this, 4), 0, 0);
+            item.addView(l);
+            item.setBackground(Ui.pressable(this, null, Ui.dp(this, 16)));
+            item.setClickable(true);
+            item.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    if (idx == 0) go(HOME);
+                    else if (idx == 1) go("codes");
+                    else if (idx == 2) GeneratorDialog.show(MainActivity.this, null);
+                    else startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+                }
+            });
+            navBar.addView(item, new LinearLayout.LayoutParams(0, Ui.WRAP, 1));
+        }
+    }
+
+    private TextView subheader(String s) {
+        TextView t = Ui.text(this, s, 14, Ui.dark ? Ui.blend(Ui.ACCENT, 0xFFFFFFFF, 0.45f) : Ui.ACCENT, true);
+        t.setPadding(Ui.dp(this, 20), Ui.dp(this, 16), Ui.dp(this, 20), Ui.dp(this, 6));
         return t;
     }
 
@@ -222,57 +333,47 @@ public class MainActivity extends BaseActivity {
     private void refresh() {
         Vault v = Session.vault();
         if (v == null) return;
-        if (filter.startsWith("label:") && v.findLabel(filter.substring(6)) == null) filter = "all";
+        if (filter.startsWith("label:") && v.findLabel(filter.substring(6)) == null) filter = HOME;
+        if (filter.equals("fav") || filter.length() == 0) { /* keep */ }
+        boolean home = filter.equals(HOME) && !searching;
+        titleView.setText(searching ? "Search" : home ? "Vault" : filterTitle(v));
+        titleView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, home ? 28 : 22);
+        titleView.setTypeface(home ? Ui.SEMI : android.graphics.Typeface.DEFAULT);
+        titleView.setPadding(home ? Ui.dp(this, 16) : Ui.dp(this, 4), 0, 0, 0);
+        backBtn.setVisibility(home || searching ? View.GONE : View.VISIBLE);
+        buildNav();
+
         List<Card> active = v.activeCards();
         reused = Audit.reused(active);
         long now = System.currentTimeMillis();
         int days = Prefs.expiryDays(this);
-        int weak = 0, re = 0, exp = 0;
-        boolean[] has = new boolean[KINDS.length];
+        int weak = 0, re = 0, exp = 0, favs = 0, noLabel = 0;
+        int[] kinds = new int[5]; // logins, cards, notes, passkeys, codes
+        String[] kindKeys = {"logins", "cards", "notes", "passkeys", "codes"};
+        Map<String, Integer> perLabel = new java.util.HashMap<String, Integer>();
+        int items = 0;
         for (Card c : active) {
             if (c.template) continue;
+            items++;
             if (Audit.hasWeakPassword(c)) weak++;
             if (Audit.isReused(c, reused)) re++;
             if (Audit.isExpiring(c, days, now)) exp++;
-            if (c.favorite) has[1] = true;
-            for (int k = 2; k < KINDS.length; k++) if (inKind(c, KINDS[k])) has[k] = true;
-        }
-        // tabs: collections that have something, plus whatever extra filter is open (label, trash, audit…)
-        pivotKeys.clear();
-        pivotNames.clear();
-        for (int k = 0; k < KINDS.length; k++) if (k == 0 || has[k] || filter.equals(KINDS[k])) addChip(KIND_NAMES[k], KINDS[k]);
-        if (filter.startsWith("label:")) addChip(v.findLabel(filter.substring(6)).name, filter);
-        if (filter.equals("weak")) addChip("Weak", "weak");
-        if (filter.equals("reused")) addChip("Reused", "reused");
-        if (filter.equals("expiring")) addChip("Expiring", "expiring");
-        if (filter.equals("trash")) addChip("Trash", "trash");
-        if (filter.equals("templates")) addChip("Templates", "templates");
-        int sel = Math.max(0, pivotKeys.indexOf(filter));
-        if (!pivotKeys.equals(lastKeys) || sel != chipsSel) {
-            lastKeys = new ArrayList<String>(pivotKeys);
-            chipsSel = sel;
-            chips.set(pivotNames.toArray(new String[0]), sel, new Ui.Cb<Integer>() {
-                public void on(Integer k) {
-                    filter = pivotKeys.get(k);
-                    chipsSel = k;
-                    chips.animateTo(k);
-                    refresh();
-                    list.setSelection(0);
-                    Ui.listIn(list);
-                }
-            });
+            if (c.favorite) favs++;
+            for (int k = 0; k < kindKeys.length; k++) if (inKind(c, kindKeys[k])) kinds[k]++;
+            if (c.labelIds.isEmpty()) noLabel++;
+            for (String id : c.labelIds) perLabel.put(id, (perLabel.containsKey(id) ? perLabel.get(id) : 0) + 1);
         }
 
-        // security card (only on All, only when something needs attention)
+        // security card and recent row only on the overview
         securityBox.removeAllViews();
-        final int dupes = countDuplicates(v);
-        if (filter.equals("all") && !searching && Prefs.showWarnings(this) && weak + re + exp + dupes > 0) {
+        final int dupes = home ? countDuplicates(v) : 0;
+        if (home && Prefs.showWarnings(this) && weak + re + exp + dupes > 0) {
             final int fw = weak, fr = re, fe = exp;
             String txt = dupes > 0 ? dupes + " duplicate" + (dupes == 1 ? "" : "s") : "";
             if (weak > 0) txt += (txt.length() > 0 ? " · " : "") + weak + " weak";
             if (re > 0) txt += (txt.length() > 0 ? " · " : "") + re + " reused";
             if (exp > 0) txt += (txt.length() > 0 ? " · " : "") + exp + " expiring";
-            LinearLayout card = Ui.row(this, "⚠  Security check", txt + ". Tap to fix", new View.OnClickListener() {
+            LinearLayout card = Ui.row(this, "Security check", txt, new View.OnClickListener() {
                 public void onClick(View x) {
                     final List<String> keys = new ArrayList<String>();
                     List<String> names = new ArrayList<String>();
@@ -282,32 +383,32 @@ public class MainActivity extends BaseActivity {
                     if (fe > 0) { keys.add("expiring"); names.add("Expiring (" + fe + ")"); }
                     Ui.choose(MainActivity.this, "Security check", names.toArray(new String[0]), new Ui.Cb<Integer>() {
                         public void on(Integer i) {
-                            if (keys.get(i).equals("dupes")) { combineDuplicates(); return; }
-                            filter = keys.get(i); refresh(); list.setSelection(0); Ui.listIn(list);
+                            if (keys.get(i).equals("dupes")) combineDuplicates();
+                            else go(keys.get(i));
                         }
                     });
                 }
             });
-            ((LinearLayout.LayoutParams) card.getLayoutParams()).setMargins(Ui.dp(this, 16), Ui.dp(this, 4), Ui.dp(this, 16), Ui.dp(this, 4));
-            securityBox.addView(card);
+            card.setBackground(Ui.pressable(this, Ui.round(Ui.blend(Ui.SURFACE, Ui.WARN, Ui.dark ? 0.16f : 0.10f), Ui.dp(this, Ui.R_CARD)), Ui.dp(this, Ui.R_CARD)));
+            LinearLayout.LayoutParams cl = Ui.lp(Ui.MATCH, Ui.WRAP);
+            cl.setMargins(Ui.dp(this, 16), Ui.dp(this, 4), Ui.dp(this, 16), Ui.dp(this, 4));
+            securityBox.addView(card, cl);
         }
-
-        // recent row
         recentRow.removeAllViews();
-        if (filter.equals("all") && !searching) {
+        if (home) {
             for (String id : Usage.top(this, 10)) {
                 final Card c = Session.card(id);
                 if (c == null || c.deleted || c.template) continue;
                 LinearLayout chip = Ui.vertical(this);
                 chip.setGravity(Gravity.CENTER_HORIZONTAL);
                 chip.setPadding(Ui.dp(this, 6), Ui.dp(this, 8), Ui.dp(this, 6), Ui.dp(this, 8));
-                chip.addView(Ui.cardIcon(this, c, 44));
+                chip.addView(Ui.cardIcon(this, c, 48));
                 TextView t = Ui.text(this, c.title, 12, Ui.TEXT, false);
                 t.setSingleLine(true);
                 t.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 t.setGravity(Gravity.CENTER);
-                t.setPadding(0, Ui.dp(this, 4), 0, 0);
-                chip.addView(t, Ui.lp(Ui.dp(this, 64), Ui.WRAP));
+                t.setPadding(0, Ui.dp(this, 6), 0, 0);
+                chip.addView(t, Ui.lp(Ui.dp(this, 68), Ui.WRAP));
                 chip.setBackground(Ui.pressable(this, null, Ui.dp(this, Ui.R_CARD)));
                 chip.setClickable(true);
                 chip.setOnClickListener(new View.OnClickListener() {
@@ -319,62 +420,92 @@ public class MainActivity extends BaseActivity {
                 recentRow.addView(chip);
             }
         }
-        recentBox.setVisibility(recentRow.getChildCount() > 1 ? View.VISIBLE : View.GONE);
-        if (recentBox.getVisibility() == View.GONE) recentBox.setLayoutParams(new AbsListView.LayoutParams(Ui.MATCH, 1));
-        else recentBox.setLayoutParams(new AbsListView.LayoutParams(Ui.MATCH, Ui.WRAP));
+        boolean showRecent = recentRow.getChildCount() > 1;
+        recentBox.setVisibility(showRecent ? View.VISIBLE : View.GONE);
+        recentBox.setLayoutParams(new AbsListView.LayoutParams(Ui.MATCH, showRecent ? Ui.WRAP : 1));
 
-        // the list
+        rows.clear();
+        scrubber.removeAllViews();
         shown.clear();
-        List<Card> source = filter.equals("trash") ? v.trash() : filter.equals("templates") ? v.templates() : active;
-        for (Card c : source) {
-            if (!c.matches(query)) continue;
-            if (!filter.equals("templates") && c.template) continue;
-            if (filter.equals("fav") && !c.favorite) continue;
-            if (filter.startsWith("label:") && !c.labelIds.contains(filter.substring(6))) continue;
-            if (filter.equals("weak") && !Audit.hasWeakPassword(c)) continue;
-            if (filter.equals("reused") && !Audit.isReused(c, reused)) continue;
-            if (filter.equals("expiring") && !Audit.isExpiring(c, days, now)) continue;
-            if ((filter.equals("logins") || filter.equals("cards") || filter.equals("notes") || filter.equals("passkeys") || filter.equals("codes")) && !inKind(c, filter)) continue;
-            shown.add(c);
+        if (home) {
+            // overview: favourites, types, folders (like Bitwarden)
+            if (favs > 0) {
+                rows.add("§Favourites");
+                List<Card> fav = new ArrayList<Card>();
+                for (Card c : active) if (c.favorite && !c.template) fav.add(c);
+                sortCards(fav);
+                rows.addAll(fav);
+            }
+            rows.add("§Types");
+            rows.add(new Nav(R.drawable.ic_list, "All items", items, "all"));
+            int[] kicons = {R.drawable.ic_globe, R.drawable.ic_card, R.drawable.ic_note, R.drawable.ic_key, R.drawable.ic_timer};
+            String[] kn = {"Logins", "Cards", "Notes", "Passkeys", "Codes"};
+            for (int k = 0; k < kindKeys.length; k++) if (kinds[k] > 0 || k < 3) rows.add(new Nav(kicons[k], kn[k], kinds[k], kindKeys[k]));
+            if (!v.labels.isEmpty()) {
+                rows.add("§Folders");
+                v.sortLabels();
+                for (Label l : v.labels) rows.add(new Nav(R.drawable.ic_folder, l.name, perLabel.containsKey(l.id) ? perLabel.get(l.id) : 0, "label:" + l.id));
+                rows.add(new Nav(R.drawable.ic_folder, "No folder", noLabel, "nolabel"));
+            }
+            int trash = v.trash().size();
+            if (trash > 0) { rows.add("§More"); rows.add(new Nav(R.drawable.ic_delete, "Trash", trash, "trash")); }
+        } else {
+            List<Card> source = filter.equals("trash") ? v.trash() : filter.equals("templates") ? v.templates() : active;
+            for (Card c : source) {
+                if (!c.matches(query)) continue;
+                if (!filter.equals("templates") && c.template) continue;
+                if (!searching) {
+                    if (filter.equals("fav") && !c.favorite) continue;
+                    if (filter.startsWith("label:") && !c.labelIds.contains(filter.substring(6))) continue;
+                    if (filter.equals("nolabel") && !c.labelIds.isEmpty()) continue;
+                    if (filter.equals("weak") && !Audit.hasWeakPassword(c)) continue;
+                    if (filter.equals("reused") && !Audit.isReused(c, reused)) continue;
+                    if (filter.equals("expiring") && !Audit.isExpiring(c, days, now)) continue;
+                    if ((filter.equals("logins") || filter.equals("cards") || filter.equals("notes") || filter.equals("passkeys") || filter.equals("codes")) && !inKind(c, filter)) continue;
+                }
+                shown.add(c);
+            }
+            sortCards(shown);
+            boolean az = Prefs.sort(this) == 0 && shown.size() > 8;
+            String last = null;
+            for (Card c : shown) {
+                if (az) {
+                    String l = letterOf(c.title);
+                    if (!l.equals(last)) {
+                        rows.add(l);
+                        last = l;
+                        TextView s = Ui.text(this, l, 11, Ui.SUB, true);
+                        s.setGravity(Gravity.CENTER);
+                        scrubber.addView(s, new LinearLayout.LayoutParams(Ui.MATCH, 0, 1));
+                    }
+                }
+                rows.add(c);
+            }
+            scrubber.setVisibility(az && shown.size() > 20 && scrubber.getChildCount() > 3 ? View.VISIBLE : View.GONE);
         }
+        if (home) scrubber.setVisibility(View.GONE);
+        adapter.notifyDataSetChanged();
+        ticker.removeCallbacks(tick);
+        if (filter.equals("codes")) ticker.postDelayed(tick, 1000);
+
+        if (rows.isEmpty() && securityBox.getChildCount() == 0 && !showRecent) {
+            if (query.length() > 0) empty.setText("Nothing matches “" + query + "”.");
+            else if (filter.equals("trash")) empty.setText("Trash is empty.");
+            else if (items == 0) empty.setText("Your vault is empty.\n\nTap + to add a password, card or note, or import from another app in ⋮ → Backup & import.");
+            else empty.setText("Nothing here.");
+            empty.setVisibility(View.VISIBLE);
+        } else empty.setVisibility(View.GONE);
+    }
+
+    private void sortCards(List<Card> l) {
         final int sort = Prefs.sort(this);
-        Collections.sort(shown, new Comparator<Card>() {
+        Collections.sort(l, new Comparator<Card>() {
             public int compare(Card a, Card b) {
                 if (sort == 1) return Long.compare(b.modified, a.modified);
                 if (sort == 2) return Long.compare(b.created, a.created);
                 return a.title.compareToIgnoreCase(b.title);
             }
         });
-        // A–Z sections (alphabetical order only)
-        rows.clear();
-        scrubber.removeAllViews();
-        boolean az = sort == 0 && shown.size() > 8;
-        String last = null;
-        for (Card c : shown) {
-            if (az) {
-                String l = letterOf(c.title);
-                if (!l.equals(last)) {
-                    rows.add(l);
-                    last = l;
-                    TextView s = Ui.text(this, l, 11, Ui.SUB, true);
-                    s.setGravity(Gravity.CENTER);
-                    scrubber.addView(s, new LinearLayout.LayoutParams(Ui.MATCH, 0, 1));
-                }
-            }
-            rows.add(c);
-        }
-        scrubber.setVisibility(az && shown.size() > 20 && scrubber.getChildCount() > 3 ? View.VISIBLE : View.GONE);
-        adapter.notifyDataSetChanged();
-        ticker.removeCallbacks(tick);
-        if (filter.equals("codes")) ticker.postDelayed(tick, 1000);
-
-        if (shown.isEmpty() && securityBox.getChildCount() == 0 && recentRow.getChildCount() == 0) {
-            if (query.length() > 0) empty.setText("Nothing matches “" + query + "”.");
-            else if (filter.equals("all")) empty.setText("Your vault is empty.\n\nTap + to add a password, card or note, or import from another app in … → Backup & import.");
-            else if (filter.equals("trash")) empty.setText("Trash is empty.");
-            else empty.setText("Nothing here.");
-            empty.setVisibility(View.VISIBLE);
-        } else empty.setVisibility(View.GONE);
     }
 
     private int countDuplicates(Vault v) {
@@ -388,16 +519,6 @@ public class MainActivity extends BaseActivity {
         if (t.length() == 0) return "#";
         char ch = Character.toUpperCase(t.charAt(0));
         return Character.isLetter(ch) && ch < 128 ? String.valueOf(ch) : "#";
-    }
-
-    private final List<String> pivotKeys = new ArrayList<String>();
-    private final List<String> pivotNames = new ArrayList<String>();
-    private List<String> lastKeys;
-    private int chipsSel = -1;
-
-    private void addChip(String label, final String key) {
-        pivotKeys.add(key);
-        pivotNames.add(label);
     }
 
     // ---------------------------------------------------------------- quick copy
@@ -718,92 +839,170 @@ public class MainActivity extends BaseActivity {
         if (searching) {
             search.setText("");
             Ui.hideKeyboard(search);
-        } else if (!filter.equals("all")) {
-            filter = "all";
-            refresh();
+        } else if (!filter.equals(HOME)) {
+            go(HOME);
         } else super.onBackPressed();
     }
 
+    /** List rows are recycled (no new views while scrolling), which keeps scrolling smooth. */
     private class Adapter extends BaseAdapter {
         public int getCount() { return rows.size(); }
         public Object getItem(int i) { return rows.get(i); }
         public long getItemId(int i) { return i; }
-        public int getViewTypeCount() { return 2; }
-        public int getItemViewType(int i) { return rows.get(i) instanceof String ? 0 : 1; }
-        public boolean isEnabled(int i) { return rows.get(i) instanceof Card; }
+        public int getViewTypeCount() { return 4; }
+        public int getItemViewType(int i) {
+            Object o = rows.get(i);
+            if (o instanceof String) return ((String) o).startsWith("§") ? 0 : 1;
+            return o instanceof Nav ? 2 : 3;
+        }
+        public boolean isEnabled(int i) { return !(rows.get(i) instanceof String); }
         public boolean areAllItemsEnabled() { return false; }
 
         public View getView(int pos, View convert, ViewGroup parent) {
             Object o = rows.get(pos);
+            final MainActivity a = MainActivity.this;
             if (o instanceof String) {
-                TextView t = Ui.text(MainActivity.this, (String) o, 13, Ui.ACCENT, true);
-                t.setPadding(Ui.dp(MainActivity.this, 20), Ui.dp(MainActivity.this, 12), Ui.dp(MainActivity.this, 20), Ui.dp(MainActivity.this, 2));
+                String s = (String) o;
+                TextView t = convert instanceof TextView ? (TextView) convert : null;
+                if (t == null) {
+                    t = s.startsWith("§") ? subheader("") : Ui.text(a, "", 13, Ui.SUB, true);
+                    if (!s.startsWith("§")) t.setPadding(Ui.dp(a, 20), Ui.dp(a, 10), Ui.dp(a, 20), Ui.dp(a, 2));
+                }
+                t.setText(s.startsWith("§") ? s.substring(1) : s);
                 return t;
+            }
+            if (o instanceof Nav) {
+                Nav n = (Nav) o;
+                LinearLayout r = convert instanceof LinearLayout ? (LinearLayout) convert : null;
+                if (r == null) {
+                    r = Ui.horizontal(a);
+                    r.setGravity(Gravity.CENTER_VERTICAL);
+                    r.setMinimumHeight(Ui.dp(a, 56));
+                    r.setPadding(Ui.dp(a, 20), 0, Ui.dp(a, 20), 0);
+                    r.addView(new View(a), Ui.lp(Ui.dp(a, 24), Ui.dp(a, 24)));
+                    TextView t = Ui.text(a, "", 16, Ui.TEXT, false);
+                    t.setPadding(Ui.dp(a, 20), 0, 0, 0);
+                    r.addView(t, Ui.lpw(1));
+                    r.addView(Ui.text(a, "", 14, Ui.SUB, false));
+                    r.setBackground(Ui.pressable(a, null, 0));
+                }
+                android.graphics.drawable.Drawable d = getDrawable(n.icon).mutate();
+                d.setTint(Ui.SUB);
+                r.getChildAt(0).setBackground(d);
+                ((TextView) r.getChildAt(1)).setText(n.title);
+                ((TextView) r.getChildAt(2)).setText(String.valueOf(n.count));
+                return r;
             }
             Card c = (Card) o;
             boolean codes = filter.equals("codes");
-
-            FrameLayout cell = new FrameLayout(MainActivity.this);
-            // revealed behind the row while swiping
-            FrameLayout back = new FrameLayout(MainActivity.this);
-            back.setTag("back");
-            back.setVisibility(View.INVISIBLE);
-            TextView bl = Ui.text(MainActivity.this, "", 14, 0xFFFFFFFF, true);
-            bl.setTag("backLabel");
-            bl.setPadding(Ui.dp(MainActivity.this, 20), 0, Ui.dp(MainActivity.this, 20), 0);
-            back.addView(bl, new FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.CENTER_VERTICAL | Gravity.START));
-            cell.addView(back, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
-
-            LinearLayout r = Ui.horizontal(MainActivity.this);
-            r.setTag("front");
-            r.setBackgroundColor(Ui.BG);
-            r.setPadding(Ui.dp(MainActivity.this, 20), Ui.dp(MainActivity.this, 8), Ui.dp(MainActivity.this, 12), Ui.dp(MainActivity.this, 8));
-            r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setMinimumHeight(Ui.dp(MainActivity.this, 60));
-            r.addView(Ui.cardIcon(MainActivity.this, c, 36));
-            LinearLayout tx = Ui.vertical(MainActivity.this);
-            tx.setPadding(Ui.dp(MainActivity.this, 14), 0, Ui.dp(MainActivity.this, 8), 0);
-            TextView t = Ui.text(MainActivity.this, c.title.length() == 0 ? "(untitled)" : c.title, 15, Ui.TEXT, false);
-            t.setSingleLine(true);
-            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            tx.addView(t);
-            String sub = c.template ? c.fields.size() + " fields" : c.subtitle();
-            if (sub.length() > 0) {
-                TextView s = Ui.text(MainActivity.this, sub, 12.5f, Ui.SUB, false);
-                s.setSingleLine(true);
-                s.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                tx.addView(s);
-            }
-            r.addView(tx, Ui.lpw(1));
-            if (codes) {
-                Field f = c.first(Field.OTP);
-                Totp tp = f == null ? null : Totp.parse(f.value);
-                if (tp != null) {
-                    long now = System.currentTimeMillis();
-                    String code = tp.code(now);
-                    if (code.length() == 6) code = code.substring(0, 3) + " " + code.substring(3);
-                    TextView ct = Ui.text(MainActivity.this, code, 22, Ui.ACCENT, true);
-                    ct.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
-                    r.addView(ct);
-                    Ring ring = new Ring(MainActivity.this);
-                    ring.frac = tp.secondsLeft(now) / (float) tp.period;
-                    LinearLayout.LayoutParams rl = Ui.lp(Ui.dp(MainActivity.this, 22), Ui.dp(MainActivity.this, 22));
-                    rl.setMargins(Ui.dp(MainActivity.this, 10), 0, 0, 0);
-                    r.addView(ring, rl);
-                }
-            } else {
-                if (!c.template && Prefs.showWarnings(MainActivity.this)) {
-                    String w = "";
-                    if (Audit.isExpired(c, System.currentTimeMillis())) w += "⏰";
-                    if (Audit.hasWeakPassword(c) || Audit.isReused(c, reused)) w += "⚠";
-                    if (w.length() > 0) r.addView(Ui.text(MainActivity.this, w, 14, Ui.WARN, false));
-                }
-                if (!c.passkeys().isEmpty()) r.addView(Ui.text(MainActivity.this, " 🔐", 14, Ui.SUB, false));
-                if (c.favorite) r.addView(Ui.text(MainActivity.this, " ★", 16, Ui.WARN, false));
-            }
-            cell.addView(r, new FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP));
-            return cell;
+            Holder h = convert != null && convert.getTag() instanceof Holder ? (Holder) convert.getTag() : new Holder(a);
+            h.bind(c, codes);
+            return h.cell;
         }
     }
 
+    /** One card row: swipe background + front (icon, title, username, badges or live code, ⋮). */
+    private class Holder {
+        final FrameLayout cell, iconBox;
+        final View back;
+        final TextView backLabel, title, sub, badges, code;
+        final Ring ring;
+        final TextView more;
+        Card card;
+
+        Holder(final MainActivity a) {
+            cell = new FrameLayout(a);
+            cell.setTag(this);
+            FrameLayout bk = new FrameLayout(a);
+            bk.setTag("back");
+            bk.setVisibility(View.INVISIBLE);
+            backLabel = Ui.text(a, "", 14, 0xFFFFFFFF, true);
+            backLabel.setTag("backLabel");
+            backLabel.setPadding(Ui.dp(a, 20), 0, Ui.dp(a, 20), 0);
+            bk.addView(backLabel, new FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.CENTER_VERTICAL | Gravity.START));
+            back = bk;
+            cell.addView(bk, new FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH));
+
+            LinearLayout r = Ui.horizontal(a);
+            r.setTag("front");
+            r.setBackground(Ui.pressable(a, new android.graphics.drawable.ColorDrawable(Ui.BG), 0));
+            r.setPadding(Ui.dp(a, 16), Ui.dp(a, 8), Ui.dp(a, 4), Ui.dp(a, 8));
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setMinimumHeight(Ui.dp(a, 64));
+            iconBox = new FrameLayout(a);
+            r.addView(iconBox, Ui.lp(Ui.dp(a, 40), Ui.dp(a, 40)));
+            LinearLayout tx = Ui.vertical(a);
+            tx.setPadding(Ui.dp(a, 16), 0, Ui.dp(a, 8), 0);
+            title = Ui.text(a, "", 16, Ui.TEXT, false);
+            title.setSingleLine(true);
+            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            tx.addView(title);
+            sub = Ui.text(a, "", 14, Ui.SUB, false);
+            sub.setSingleLine(true);
+            sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            tx.addView(sub);
+            r.addView(tx, Ui.lpw(1));
+            badges = Ui.text(a, "", 14, Ui.WARN, false);
+            r.addView(badges);
+            code = Ui.text(a, "", 22, Ui.ACCENT, true);
+            code.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+            r.addView(code);
+            ring = new Ring(a);
+            LinearLayout.LayoutParams rl = Ui.lp(Ui.dp(a, 22), Ui.dp(a, 22));
+            rl.setMargins(Ui.dp(a, 10), 0, Ui.dp(a, 6), 0);
+            r.addView(ring, rl);
+            more = Ui.iconButton(a, "", new View.OnClickListener() {
+                public void onClick(View v) { if (card != null) quickActions(card); }
+            });
+            android.graphics.drawable.Drawable d = getDrawable(R.drawable.ic_more).mutate();
+            d.setTint(Ui.SUB);
+            android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{Ui.pressable(a, null, Ui.dp(a, 24)), d});
+            ld.setLayerGravity(1, Gravity.CENTER);
+            ld.setLayerSize(1, Ui.dp(a, 22), Ui.dp(a, 22));
+            more.setBackground(ld);
+            more.setContentDescription("More");
+            more.setFocusable(false);
+            r.addView(more, Ui.lp(Ui.dp(a, 44), Ui.dp(a, 44)));
+            cell.addView(r, new FrameLayout.LayoutParams(Ui.MATCH, Ui.WRAP));
+        }
+
+        void bind(Card c, boolean codes) {
+            MainActivity a = MainActivity.this;
+            if (card != c) {
+                iconBox.removeAllViews();
+                iconBox.addView(Ui.cardIcon(a, c, 40));
+            }
+            card = c;
+            title.setText(c.title.length() == 0 ? "(untitled)" : c.title);
+            String s = c.template ? c.fields.size() + " fields" : c.subtitle();
+            sub.setText(s);
+            sub.setVisibility(s.length() > 0 ? View.VISIBLE : View.GONE);
+            String b = "";
+            if (!codes) {
+                if (!c.template && Prefs.showWarnings(a)) {
+                    if (Audit.isExpired(c, System.currentTimeMillis())) b += "⏰";
+                    if (Audit.hasWeakPassword(c) || Audit.isReused(c, reused)) b += "⚠";
+                }
+                if (c.favorite) b += " ★";
+            }
+            badges.setText(b);
+            badges.setVisibility(b.length() > 0 ? View.VISIBLE : View.GONE);
+            Totp tp = null;
+            if (codes) {
+                Field f = c.first(Field.OTP);
+                tp = f == null ? null : Totp.parse(f.value);
+            }
+            if (tp != null) {
+                long now = System.currentTimeMillis();
+                String cd = tp.code(now);
+                if (cd.length() == 6) cd = cd.substring(0, 3) + " " + cd.substring(3);
+                code.setText(cd);
+                ring.frac = tp.secondsLeft(now) / (float) tp.period;
+                ring.invalidate();
+            }
+            code.setVisibility(tp != null ? View.VISIBLE : View.GONE);
+            ring.setVisibility(tp != null ? View.VISIBLE : View.GONE);
+            more.setVisibility(codes ? View.GONE : View.VISIBLE);
+        }
+    }
 }
