@@ -35,11 +35,11 @@ echo "> aapt2 link"
 echo "> javac"
 find "$SRC/java" "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
 javac -nowarn -source 8 -target 8 -encoding UTF-8 -Xlint:-options \
-  -bootclasspath "$ANDROID_JAR" -classpath "$ANDROID_JAR" -d "$OUT/classes" @"$OUT/sources.txt"
+  -bootclasspath "$ANDROID_JAR" -classpath "$ANDROID_JAR:$(ls app/libs/*.jar | tr '\n' ':')" -d "$OUT/classes" @"$OUT/sources.txt"
 
 echo "> d8"
 (cd "$OUT/classes" && jar cf ../classes.jar .)
-java -cp "$R8_JAR" com.android.tools.r8.D8 --release --min-api 26 --lib "$ANDROID_JAR" --output "$OUT" "$OUT/classes.jar"
+java -cp "$R8_JAR" com.android.tools.r8.D8 --release --min-api 26 --lib "$ANDROID_JAR" --output "$OUT" "$OUT/classes.jar" app/libs/*.jar
 (cd "$OUT" && zip -qj unsigned.apk classes.dex)
 
 echo "> sign"

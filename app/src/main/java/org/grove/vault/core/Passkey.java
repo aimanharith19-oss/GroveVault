@@ -134,6 +134,38 @@ public class Passkey {
         return o.toByteArray();
     }
 
+    /** CTAP2 makeCredential response {1: "none", 2: authData, 3: {}} (for the phone-as-security-key QR flow). */
+    public byte[] ctapMakeCredentialResponse() throws Exception {
+        Cbor c = new Cbor();
+        c.mapHeader(3);
+        c.integer(1); c.text("none");
+        c.integer(2); c.bytes(authData(true));
+        c.integer(3); c.mapHeader(0);
+        return c.toBytes();
+    }
+
+    /** CTAP2 getAssertion response: credential, authData, signature, user. */
+    public byte[] ctapGetAssertionResponse(byte[] clientDataHash) throws Exception {
+        byte[] ad = authData(false);
+        PrivateKey k = KeyFactory.getInstance("EC").generatePrivate(new PKCS8EncodedKeySpec(privateKey));
+        Signature s = Signature.getInstance("SHA256withECDSA");
+        s.initSign(k);
+        s.update(ad);
+        s.update(clientDataHash);
+        byte[] sig = s.sign();
+        Cbor c = new Cbor();
+        c.mapHeader(4);
+        c.integer(1); c.mapHeader(2); c.text("id"); c.bytes(credentialId); c.text("type"); c.text("public-key");
+        c.integer(2); c.bytes(ad);
+        c.integer(3); c.bytes(sig);
+        // user entity, canonical key order: "id", "name", "displayName"
+        c.integer(4); c.mapHeader(3);
+        c.text("id"); c.bytes(userHandle == null ? new byte[0] : userHandle);
+        c.text("name"); c.text(userName);
+        c.text("displayName"); c.text(displayName.length() == 0 ? userName : displayName);
+        return c.toBytes();
+    }
+
     /** Registration response JSON. clientDataJson may be null when the browser supplied only the hash. */
     public String registrationResponse(byte[] clientDataJson) throws Exception {
         byte[] ad = authData(true);

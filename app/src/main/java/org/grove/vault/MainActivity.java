@@ -759,6 +759,7 @@ public class MainActivity extends BaseActivity {
     private void showMenu(View anchor) {
         final java.util.List<Integer> ids = new java.util.ArrayList<Integer>();
         final java.util.List<String> names = new java.util.ArrayList<String>();
+        ids.add(12); names.add("Passkey QR code (computer)");
         ids.add(1); names.add("Password generator");
         if (!Session.vault().labels.isEmpty()) { ids.add(11); names.add("Show a label…"); }
         ids.add(2); names.add("Labels");
@@ -786,6 +787,7 @@ public class MainActivity extends BaseActivity {
                     case 7: startActivity(new Intent(MainActivity.this, SettingsActivity.class)); break;
                     case 8: Session.lock(); startActivity(new Intent(MainActivity.this, LockActivity.class)); finish(); break;
                     case 10: combineDuplicates(); break;
+                    case 12: startActivity(new Intent(MainActivity.this, HybridActivity.class)); break;
                     case 11: {
                         final Vault vv = Session.vault();
                         vv.sortLabels();

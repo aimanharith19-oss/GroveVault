@@ -85,6 +85,7 @@ An offline, open-source password manager for **Android and Windows**. It has the
 - Website requests are only accepted from browsers on the published privileged-browser list, and the site must match the passkey's domain. App requests use the app's signing-key origin, so the site's server can check it.
 - Creating a passkey asks for your fingerprint, face or screen lock.
 - Passkeys are kept in KeePass exports in **KeePassXC's format** (`KPEX_PASSKEY_*`), and KeePassXC passkeys are imported.
+- **Passkey QR code (computer):** when a computer shows a QR code to create a passkey or sign in "with a phone", scan it in Grove Vault (camera, a screenshot, or a pasted `FIDO:/` link). Grove Vault speaks the FIDO hybrid protocol (caBLE v2) itself: a Bluetooth advert proves the phone is near the computer, the encrypted connection goes through the standard tunnel server (cable.ua5v.com), and the passkey is created in or signed from your vault. Works without Android's own QR passkey support. QR decoding uses ZXing (Apache-2.0).
 - Turn it on in Settings → Autofill → Passkeys (Android: Passwords, passkeys & accounts → Grove Vault).
 
 ### Windows app

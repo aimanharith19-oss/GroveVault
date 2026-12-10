@@ -19,3 +19,6 @@ published privileged-apps list with the community list maintained in the Bitward
 
 The only dependency of the Android app is the Android framework. The Windows app bundles an OpenJDK runtime
 (Eclipse Temurin, GPLv2 with Classpath Exception; licences in runtime/legal).
+
+
+This product includes ZXing core 3.5.3 (https://github.com/zxing/zxing), Apache License 2.0, in app/libs/.

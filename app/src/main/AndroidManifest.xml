@@ -10,6 +10,14 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.NFC" />
+    <!-- Passkey QR codes from a computer: camera to scan, Bluetooth to prove the phone is nearby -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <!-- Chrome/Vivaldi/Brave/Edge report through this whether they hand autofill to Grove Vault -->
     <uses-permission android:name="android.permission.READ_USER_DICTIONARY" />
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
@@ -106,6 +114,18 @@
                 android:resource="@xml/credential_provider" />
         </service>
 
+        <activity
+            android:name=".HybridActivity"
+            android:exported="true"
+            android:label="Passkey QR code">
+            <!-- FIDO:/ links from a QR code scanned with another app -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="fido" />
+            </intent-filter>
+        </activity>
         <service
             android:name=".AutofillTile"
             android:exported="true"
