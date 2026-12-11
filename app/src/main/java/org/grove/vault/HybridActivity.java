@@ -59,7 +59,11 @@ import java.util.concurrent.TimeUnit;
  */
 public class HybridActivity extends BaseActivity {
     private static final int REQ_PERM = 51, REQ_IMAGE = 52, REQ_BT = 53;
+    // computers look for the phone's advert under either of these (FIDO's and Google's caBLE ids)
     private static final ParcelUuid FIDO_UUID = ParcelUuid.fromString("0000fff9-0000-1000-8000-00805f9b34fb");
+    private static final ParcelUuid GOOGLE_UUID = ParcelUuid.fromString("0000fde2-0000-1000-8000-00805f9b34fb");
+    private final List<AdvertiseCallback> adverts = new ArrayList<AdvertiseCallback>();
+    private volatile boolean advertising;
     private final Handler main = new Handler(Looper.getMainLooper());
     private TextView status;
     private FrameLayout cameraBox;
@@ -69,7 +73,6 @@ public class HybridActivity extends BaseActivity {
     private Cable.Qr pendingQr;
     private volatile Ws ws;
     private BluetoothLeAdvertiser advertiser;
-    private AdvertiseCallback advertCb;
     private volatile boolean finished;
 
     @Override
@@ -275,6 +278,17 @@ public class HybridActivity extends BaseActivity {
     }
 
     private void session(Cable.Qr q) {
+        // The tunnel server drops a waiting phone after ~30 s. The computer keeps its QR valid for a few minutes,
+        // so start a fresh tunnel + Bluetooth advert a few times before giving up.
+        for (int attempt = 1; attempt <= 4 && !finished; attempt++) {
+            Boolean r = once(q, attempt);
+            if (r != null) return; // connected (finished or failed after connecting)
+        }
+        if (!finished) fail("Your computer didn't connect.\n\nCheck Bluetooth is on on the computer (Settings → Bluetooth & devices), keep the phone close to it, and scan a new QR code.");
+    }
+
+    /** One attempt. null = nobody connected in time (try again); TRUE/FALSE = connected and finished. */
+    private Boolean once(Cable.Qr q, int attempt) {
         try {
             byte[] tunnelId = Cable.derive(q.secret, new byte[0], Cable.TUNNEL_ID, 16);
             byte[] eidKey = Cable.derive(q.secret, new byte[0], Cable.EID_KEY, 64);
@@ -287,9 +301,19 @@ public class HybridActivity extends BaseActivity {
             final byte[] advert = Cable.advert(eid, eidKey);
             byte[] psk = Cable.derive(q.secret, eid, Cable.PSK, 32);
             main.post(new Runnable() { public void run() { startAdvert(advert); } });
-            say("Near your computer? Waiting for it to connect…");
-            byte[] first = ws.receive();
-            if (first == null) throw new IllegalStateException("The computer didn't connect. Keep Bluetooth on near it and try again");
+            say("Waiting for your computer to connect…" + (attempt > 1 ? " (try " + attempt + ")" : "") + "\nKeep the phone near it with Bluetooth on.");
+            byte[] first;
+            try {
+                first = ws.receive();
+            } catch (java.io.IOException e) {
+                first = null; // the server gave up waiting
+            }
+            if (first == null) {
+                ws.close();
+                main.post(new Runnable() { public void run() { stopAdvert(); } });
+                Thread.sleep(500);
+                return null;
+            }
             Cable.Handshake hs = Cable.respond(psk, q.peerIdentity, first);
             ws.send(hs.response);
             ws.send(hs.crypter.encrypt(Cable.postHandshake()));
@@ -318,27 +342,48 @@ public class HybridActivity extends BaseActivity {
                     if (!finished) { finished = true; if (!status.getText().toString().startsWith("Done")) status.setText("Finished"); }
                 }
             });
+            return Boolean.TRUE;
         } catch (Exception e) {
             if (ws != null) ws.close();
-            fail(e.getMessage() == null ? "Connection failed" : e.getMessage());
+            String m = e.getMessage();
+            if (e instanceof java.io.IOException) m = "The connection dropped (" + (m == null ? "network" : m) + "). Scan a new QR code to try again.";
+            fail(m == null ? "Connection failed" : m);
+            return Boolean.FALSE;
         }
     }
 
     private void startAdvert(byte[] advert) {
         if (advertiser == null) return;
-        AdvertiseSettings s = new AdvertiseSettings.Builder().setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
+        stopAdvert();
+        AdvertiseSettings st = new AdvertiseSettings.Builder().setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
                 .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH).setConnectable(false).setTimeout(0).build();
-        AdvertiseData d = new AdvertiseData.Builder().setIncludeDeviceName(false).setIncludeTxPowerLevel(false).addServiceData(FIDO_UUID, advert).build();
-        advertCb = new AdvertiseCallback() {
-            @Override
-            public void onStartFailure(int code) { fail("Bluetooth signal couldn't start (error " + code + ")"); }
-        };
-        try { advertiser.startAdvertising(s, d, advertCb); } catch (SecurityException e) { fail("Bluetooth permission is off"); }
+        final int[] failed = {0};
+        for (ParcelUuid u : new ParcelUuid[]{FIDO_UUID, GOOGLE_UUID}) {
+            AdvertiseData d = new AdvertiseData.Builder().setIncludeDeviceName(false).setIncludeTxPowerLevel(false).addServiceData(u, advert).build();
+            AdvertiseCallback cb = new AdvertiseCallback() {
+                @Override
+                public void onStartSuccess(AdvertiseSettings in) { advertising = true; }
+
+                @Override
+                public void onStartFailure(int code) {
+                    // one of the two may fail on phones that allow only one advert at a time; that's fine
+                    if (++failed[0] == 2 && !advertising) fail("Bluetooth signal couldn't start (error " + code + "). Turn Bluetooth off and on, then try again.");
+                }
+            };
+            try {
+                advertiser.startAdvertising(st, d, cb);
+                adverts.add(cb);
+            } catch (SecurityException e) {
+                fail("Bluetooth permission is off");
+                return;
+            }
+        }
     }
 
     private void stopAdvert() {
-        try { if (advertiser != null && advertCb != null) advertiser.stopAdvertising(advertCb); } catch (Exception ignored) {}
-        advertCb = null;
+        for (AdvertiseCallback cb : adverts) try { if (advertiser != null) advertiser.stopAdvertising(cb); } catch (Exception ignored) {}
+        adverts.clear();
+        advertising = false;
     }
 
     // ------------------------------------------------------------------ CTAP: create / sign in
