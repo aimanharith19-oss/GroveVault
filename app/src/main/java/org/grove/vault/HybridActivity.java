@@ -280,11 +280,8 @@ public class HybridActivity extends BaseActivity {
     private void session(Cable.Qr q) {
         // The tunnel server drops a waiting phone after ~30 s. The computer keeps its QR valid for a few minutes,
         // so start a fresh tunnel + Bluetooth advert a few times before giving up.
-        for (int attempt = 1; attempt <= 4 && !finished; attempt++) {
-            Boolean r = once(q, attempt);
-            if (r != null) return; // connected (finished or failed after connecting)
-        }
-        if (!finished) fail("Your computer didn't connect.\n\nCheck Bluetooth is on on the computer (Settings → Bluetooth & devices), keep the phone close to it, and scan a new QR code.");
+        Boolean r = once(q, 1);
+        if (r == null && !finished) fail("Your computer didn't connect.\n\nCheck Bluetooth is on on the computer (Settings → Bluetooth & devices), keep the phone close to it, and scan a new QR code.");
     }
 
     /** One attempt. null = nobody connected in time (try again); TRUE/FALSE = connected and finished. */
@@ -301,7 +298,7 @@ public class HybridActivity extends BaseActivity {
             final byte[] advert = Cable.advert(eid, eidKey);
             byte[] psk = Cable.derive(q.secret, eid, Cable.PSK, 32);
             main.post(new Runnable() { public void run() { startAdvert(advert); } });
-            say("Waiting for your computer to connect…" + (attempt > 1 ? " (try " + attempt + ")" : "") + "\nKeep the phone near it with Bluetooth on.");
+            say("Starting Bluetooth signal…");
             byte[] first;
             try {
                 first = ws.receive();
@@ -359,10 +356,15 @@ public class HybridActivity extends BaseActivity {
                 .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_HIGH).setConnectable(false).setTimeout(0).build();
         final int[] failed = {0};
         for (ParcelUuid u : new ParcelUuid[]{FIDO_UUID, GOOGLE_UUID}) {
-            AdvertiseData d = new AdvertiseData.Builder().setIncludeDeviceName(false).setIncludeTxPowerLevel(false).addServiceData(u, advert).build();
+            // the UUID is listed as well as carrying the data: computers (Windows too) filter their Bluetooth scan on it
+            AdvertiseData d = new AdvertiseData.Builder().setIncludeDeviceName(false).setIncludeTxPowerLevel(false)
+                    .addServiceUuid(u).addServiceData(u, advert).build();
             AdvertiseCallback cb = new AdvertiseCallback() {
                 @Override
-                public void onStartSuccess(AdvertiseSettings in) { advertising = true; }
+                public void onStartSuccess(AdvertiseSettings in) {
+                    advertising = true;
+                    say("Bluetooth signal on ✓\nWaiting for your computer to connect… Keep the phone near it.");
+                }
 
                 @Override
                 public void onStartFailure(int code) {
