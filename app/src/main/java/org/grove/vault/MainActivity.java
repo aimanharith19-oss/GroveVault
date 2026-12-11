@@ -281,6 +281,8 @@ public class MainActivity extends BaseActivity {
             navBar = (LinearLayout) b;
             navBar.setVisibility(View.VISIBLE);
             navBar.setPadding(0, Ui.dp(this, 8), 0, Ui.dp(this, 10));
+            // the phone's own navigation bar takes the same colour, so the bottom looks like one piece
+            getWindow().setNavigationBarColor(Ui.blend(Ui.SURFACE, Ui.ACCENT, Ui.dark ? 0.06f : 0.04f));
         }
     }
 
@@ -305,7 +307,9 @@ public class MainActivity extends BaseActivity {
             item.addView(pill, Ui.lp(Ui.dp(this, 64), Ui.dp(this, 32)));
             TextView l = Ui.text(this, names[i], 12, i == sel ? Ui.TEXT : Ui.SUB, i == sel);
             l.setPadding(0, Ui.dp(this, 4), 0, 0);
-            item.addView(l);
+            l.setGravity(Gravity.CENTER);
+            l.setSingleLine(true);
+            item.addView(l, Ui.lp(Ui.MATCH, Ui.WRAP)); // centred under its icon
             item.setBackground(Ui.pressable(this, null, Ui.dp(this, 16)));
             item.setClickable(true);
             item.setOnClickListener(new View.OnClickListener() {
