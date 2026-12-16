@@ -165,7 +165,7 @@ public final class VaultCrypto {
         DataInputStream in = new DataInputStream(new ByteArrayInputStream(file));
         byte[] m = new byte[4];
         in.readFully(m);
-        if (!Arrays.equals(m, MAGIC)) throw new IOException("Not a Grove vault file");
+        if (!Arrays.equals(m, MAGIC)) throw new IOException("Not a Keyring file");
         Header h = new Header();
         h.version = in.readUnsignedByte();
         if (h.version == 1) {
@@ -177,7 +177,7 @@ public final class VaultCrypto {
             h.fixedLen = h.headerLen = 4 + 1 + 1 + 4 + 32;
             return h;
         }
-        if (h.version != 2) throw new IOException("This vault was made by a newer Grove Vault (format " + h.version + "). Please update the app.");
+        if (h.version != 2) throw new IOException("This vault was made by a newer Keyring (format " + h.version + "). Please update the app.");
         h.memoryKiB = in.readInt();
         h.ops = in.readInt();
         h.lanes = in.readUnsignedByte();

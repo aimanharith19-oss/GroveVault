@@ -245,7 +245,7 @@ public final class IconCache {
             h.setConnectTimeout(8000);
             h.setReadTimeout(8000);
             h.setUseCaches(false);
-            h.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) GroveVault/1.2 (icon fetcher)");
+            h.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) Keyring/1.2 (icon fetcher)");
             h.setRequestProperty("Accept-Language", "en");
             int code = h.getResponseCode();
             if (code >= 300 && code < 400) {

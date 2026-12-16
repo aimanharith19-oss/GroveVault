@@ -65,7 +65,7 @@ public final class Kdbx {
     }
 
     public static class Database {
-        public String name = "Grove Vault export";
+        public String name = "Keyring export";
         public Group root = new Group();
         public String recycleBinUuid = "";
     }
@@ -310,7 +310,7 @@ public final class Kdbx {
             new StreamCiphers.ChaCha20(key, iv).xor(out, 0, out.length);
             return out;
         }
-        throw new FormatException("This database uses an encryption algorithm Grove Vault does not support (Twofish?). Change it to AES or ChaCha20 in KeePass first.");
+        throw new FormatException("This database uses an encryption algorithm Keyring does not support (Twofish?). Change it to AES or ChaCha20 in KeePass first.");
     }
 
     // ------------------------------------------------------------------ XML
@@ -521,7 +521,7 @@ public final class Kdbx {
         Element file = d.createElement("KeePassFile");
         d.appendChild(file);
         Element meta = add(d, file, "Meta", null);
-        add(d, meta, "Generator", "Grove Vault");
+        add(d, meta, "Generator", "Keyring");
         add(d, meta, "DatabaseName", db.name);
         add(d, meta, "DatabaseNameChanged", time(System.currentTimeMillis()));
         add(d, meta, "DefaultUserName", "");

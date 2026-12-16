@@ -65,7 +65,7 @@ public class PasskeyService extends CredentialProviderService {
         }
         Intent i = new Intent(this, PasskeyActivity.class).putExtra(PasskeyActivity.EXTRA_MODE, PasskeyActivity.MODE_CREATE);
         Slice.Builder b = new Slice.Builder(Uri.EMPTY, new SliceSpec("CreateEntry", 1));
-        b.addText("Grove Vault", null, Collections.singletonList(HC + "SLICE_HINT_USER_PROVIDER_ACCOUNT_NAME"));
+        b.addText("Keyring", null, Collections.singletonList(HC + "SLICE_HINT_USER_PROVIDER_ACCOUNT_NAME"));
         b.addText(password ? "Save the password in your encrypted vault" : "Save the passkey in your encrypted vault", null, Collections.singletonList(HC + "SLICE_HINT_NOTE"));
         b.addIcon(Icon.createWithResource(this, R.mipmap.ic_launcher), null, Collections.singletonList(HC + "SLICE_HINT_PROFILE_ICON"));
         addAction(b, pending(this, i), HC + "SLICE_HINT_PENDING_INTENT");
@@ -90,7 +90,7 @@ public class PasskeyService extends CredentialProviderService {
         callback.onResult(null);
     }
 
-    /** Matching passkeys when unlocked, otherwise a single "Unlock Grove Vault" action. */
+    /** Matching passkeys when unlocked, otherwise a single "Unlock Keyring" action. */
     static BeginGetCredentialResponse buildGetResponse(Context c, BeginGetCredentialRequest request) {
         BeginGetCredentialResponse.Builder r = new BeginGetCredentialResponse.Builder();
         boolean wanted = false;
@@ -101,7 +101,7 @@ public class PasskeyService extends CredentialProviderService {
             Intent i = new Intent(c, PasskeyActivity.class).putExtra(PasskeyActivity.EXTRA_MODE, PasskeyActivity.MODE_UNLOCK);
             Slice.Builder b = new Slice.Builder(Uri.EMPTY, new SliceSpec("AuthenticationAction", 0));
             addAction(b, pending(c, i), HA + "SLICE_HINT_PENDING_INTENT");
-            b.addText("Unlock Grove Vault", null, Collections.singletonList(HA + "SLICE_HINT_TITLE"));
+            b.addText("Unlock Keyring", null, Collections.singletonList(HA + "SLICE_HINT_TITLE"));
             r.addAuthenticationAction(new Action(b.build()));
             return r.build();
         }

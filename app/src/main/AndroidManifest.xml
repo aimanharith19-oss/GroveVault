@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Grove Vault - an offline, open-source password manager for Android.
-  Copyright (C) 2026 Grove Vault contributors. Licensed under GPL-3.0-or-later.
+  Keyring - an offline, open-source password manager for Android.
+  Copyright (C) 2026 Keyring contributors. Licensed under GPL-3.0-or-later.
   INTERNET is used only to download website icons (Settings → Download website icons). The vault itself never
   leaves the device except through files you choose to save.
 -->
@@ -18,7 +18,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
-    <!-- Chrome/Vivaldi/Brave/Edge report through this whether they hand autofill to Grove Vault -->
+    <!-- Chrome/Vivaldi/Brave/Edge report through this whether they hand autofill to Keyring -->
     <uses-permission android:name="android.permission.READ_USER_DICTIONARY" />
     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
     <uses-feature android:name="android.hardware.nfc" android:required="false" />
@@ -66,7 +66,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- "Open Grove Vault" from the browser extension -->
+            <!-- "Open Keyring" from the browser extension -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -130,7 +130,7 @@
             android:name=".AutofillTile"
             android:exported="true"
             android:icon="@drawable/ic_key"
-            android:label="Grove autofill"
+            android:label="Keyring autofill"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

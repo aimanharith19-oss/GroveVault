@@ -13,7 +13,7 @@ import java.util.Map;
 
 /**
  * Chrome-based browsers (Chrome, Vivaldi, Brave, Edge, Opera) stopped supporting the old "compatibility" autofill in
- * 2025: they only fill from Grove Vault when "Autofill using another service" is switched on in the browser itself.
+ * 2025: they only fill from Keyring when "Autofill using another service" is switched on in the browser itself.
  * This shows each installed one, whether it's on, and opens the browser's setting.
  */
 public final class BrowserSetup {
@@ -66,7 +66,7 @@ public final class BrowserSetup {
             if (!installed(a, b[0])) continue;
             int st = state(a, b[0]);
             if (st != 1) off++;
-            c.addView(Ui.row(a, b[1] + (st == 1 ? "  ✓" : ""), st == 1 ? "Uses Grove Vault for autofill"
+            c.addView(Ui.row(a, b[1] + (st == 1 ? "  ✓" : ""), st == 1 ? "Uses Keyring for autofill"
                     : st == 0 ? "Off: tap, then choose “Autofill using another service”" : "Tap and choose “Autofill using another service” (if your version has it)",
                     new View.OnClickListener() {
                         public void onClick(View v) { open(a, b[0], b[1]); }
@@ -76,7 +76,7 @@ public final class BrowserSetup {
         for (final String pkg : new ArrayList<String>(mine.keySet())) {
             c.addView(Ui.row(a, CardActivity.appName(a, pkg) + "  (trusted browser)", "You trusted it to show websites. Tap to stop trusting it", new View.OnClickListener() {
                 public void onClick(View v) {
-                    Ui.confirm(a, "Stop trusting?", "Grove Vault will no longer match websites in " + CardActivity.appName(a, pkg) + ".", "Stop", new Runnable() {
+                    Ui.confirm(a, "Stop trusting?", "Keyring will no longer match websites in " + CardActivity.appName(a, pkg) + ".", "Stop", new Runnable() {
                         public void run() { Trust.setUserBrowser(a, pkg, "", false); a.recreate(); }
                     });
                 }

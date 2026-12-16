@@ -189,7 +189,7 @@ public class PasskeyActivity extends Activity {
             for (Card c : Session.vault().activeCards())
                 for (Passkey p : c.passkeys())
                     if (Passkey.b64u(p.credentialId).equals(cid)) {
-                        createError(DOM_INVALID_STATE, "A passkey for this account is already in Grove Vault");
+                        createError(DOM_INVALID_STATE, "A passkey for this account is already in Keyring");
                         return;
                     }
         }
@@ -310,7 +310,7 @@ public class PasskeyActivity extends Activity {
             Intent out = new Intent();
             out.putExtra(CredentialProviderService.EXTRA_CREATE_CREDENTIAL_RESPONSE, new CreateCredentialResponse(data));
             setResult(RESULT_OK, out);
-            Ui.toast(this, "Passkey saved in Grove Vault");
+            Ui.toast(this, "Passkey saved in Keyring");
             finish();
         } catch (Exception e) {
             createError(CreateCredentialException.TYPE_UNKNOWN, String.valueOf(e.getMessage()));
@@ -396,7 +396,7 @@ public class PasskeyActivity extends Activity {
             then.run();
             return;
         }
-        new BiometricPrompt.Builder(this).setTitle(title).setSubtitle("Grove Vault").setAllowedAuthenticators(auth).build()
+        new BiometricPrompt.Builder(this).setTitle(title).setSubtitle("Keyring").setAllowedAuthenticators(auth).build()
                 .authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
                     @Override
                     public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) { then.run(); }

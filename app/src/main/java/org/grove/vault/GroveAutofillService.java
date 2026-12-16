@@ -70,9 +70,9 @@ public class GroveAutofillService extends AutofillService {
         if (!Session.isUnlocked()) {
             Intent i = new Intent(c, AutofillActivity.class).putExtra(AutofillActivity.EXTRA_MODE, AutofillActivity.MODE_UNLOCK);
             if (chips) i.putExtra("inline", (android.os.Parcelable) inline);
-            if (chips) b.setAuthentication(ids, sender(c, i), presentation(c, "🔒  Unlock Grove Vault", label(c, p)),
-                    Inline.chip(c, inline, 0, "Unlock Grove Vault", label(c, p), android.graphics.drawable.Icon.createWithResource(c, R.mipmap.ic_launcher), false));
-            else b.setAuthentication(ids, sender(c, i), presentation(c, "🔒  Unlock Grove Vault", label(c, p)));
+            if (chips) b.setAuthentication(ids, sender(c, i), presentation(c, "🔒  Unlock Keyring", label(c, p)),
+                    Inline.chip(c, inline, 0, "Unlock Keyring", label(c, p), android.graphics.drawable.Icon.createWithResource(c, R.mipmap.ic_launcher), false));
+            else b.setAuthentication(ids, sender(c, i), presentation(c, "🔒  Unlock Keyring", label(c, p)));
         } else {
             List<Card> matches = match(Session.vault(), p);
             int n = 0;
@@ -101,7 +101,7 @@ public class GroveAutofillService extends AutofillService {
                     n++;
                 }
             }
-            // A browser Grove Vault doesn't know yet (e.g. your own Firefox build): offer to trust it once
+            // A browser Keyring doesn't know yet (e.g. your own Firefox build): offer to trust it once
             if (p.untrustedWebDomain != null && Trust.handlesWeb(c, p.packageName)) {
                 Dataset.Builder t = new Dataset.Builder(presentation(c, "🌐  Use logins for " + Card.domainOf(p.untrustedWebDomain), "Trust " + CardActivity.appName(c, p.packageName) + " as your browser"));
                 for (AutofillId id : ids) t.setValue(id, null);
@@ -113,16 +113,16 @@ public class GroveAutofillService extends AutofillService {
             }
             Intent pick = new Intent(c, AutofillActivity.class).putExtra(AutofillActivity.EXTRA_MODE, AutofillActivity.MODE_PICK);
             if (signatureMismatch(Session.vault(), p)) {
-                Dataset.Builder warn = new Dataset.Builder(presentation(c, "⚠  Not the app your card is linked to", "Its signature differs, so Grove Vault won't fill it"));
+                Dataset.Builder warn = new Dataset.Builder(presentation(c, "⚠  Not the app your card is linked to", "Its signature differs, so Keyring won't fill it"));
                 for (AutofillId id : ids) warn.setValue(id, null);
                 Intent pickW = new Intent(c, AutofillActivity.class).putExtra(AutofillActivity.EXTRA_MODE, AutofillActivity.MODE_PICK);
                 warn.setAuthentication(sender(c, pickW));
                 b.addDataset(warn.build());
             }
-            Dataset.Builder db = new Dataset.Builder(presentation(c, "🌳  Search Grove Vault…", matches.isEmpty() ? "No match for " + label(c, p) : "Choose another card"));
+            Dataset.Builder db = new Dataset.Builder(presentation(c, "🌳  Search Keyring…", matches.isEmpty() ? "No match for " + label(c, p) : "Choose another card"));
             for (AutofillId id : ids) db.setValue(id, null);
             db.setAuthentication(sender(c, pick));
-            if (chips) db.setInlinePresentation(Inline.chip(c, inline, n, "Grove Vault", matches.isEmpty() ? "Search" : "More…",
+            if (chips) db.setInlinePresentation(Inline.chip(c, inline, n, "Keyring", matches.isEmpty() ? "Search" : "More…",
                     android.graphics.drawable.Icon.createWithResource(c, R.mipmap.ic_launcher), true));
             b.addDataset(db.build());
         }
@@ -298,7 +298,7 @@ public class GroveAutofillService extends AutofillService {
                 callback.onSuccess();
             }
         } catch (Exception e) {
-            callback.onFailure("Grove Vault couldn't save this login");
+            callback.onFailure("Keyring couldn't save this login");
         }
     }
 }

@@ -22,7 +22,7 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Small pop-up shown over a website or app after you sign in: "Save to Grove Vault?" for new logins,
+ * Small pop-up shown over a website or app after you sign in: "Save to Keyring?" for new logins,
  * "Update password?" when the login is already in the vault. Also used for Android 14 "save password" requests.
  *
  * Extras: login, password, site (web domain) or app (+ app_cert), never_key.
@@ -93,7 +93,7 @@ public class QuickSaveActivity extends Activity {
         Card same = null;
         for (Card c : match) if (c.password().equals(password)) same = c;
         if (same != null) {
-            Ui.toast(this, "Already saved in Grove Vault");
+            Ui.toast(this, "Already saved in Keyring");
             done(true);
             return;
         }
@@ -111,7 +111,7 @@ public class QuickSaveActivity extends Activity {
         head.addView(Ui.cardIcon(this, preview, 44));
         LinearLayout ht = Ui.vertical(this);
         ht.setPadding(Ui.dp(this, 12), 0, 0, 0);
-        ht.addView(Ui.text(this, update == null ? "Save to Grove Vault?" : "Update password?", 18, Ui.TEXT, true));
+        ht.addView(Ui.text(this, update == null ? "Save to Keyring?" : "Update password?", 18, Ui.TEXT, true));
         ht.addView(Ui.text(this, place(), 13, Ui.SUB, false));
         head.addView(ht, Ui.lpw(1));
         box.addView(head);
@@ -162,7 +162,7 @@ public class QuickSaveActivity extends Activity {
                     Set<String> never = new HashSet<String>(Prefs.p(QuickSaveActivity.this).getStringSet("never_save", new HashSet<String>()));
                     never.add(extra("never_key"));
                     Prefs.p(QuickSaveActivity.this).edit().putStringSet("never_save", never).apply();
-                    Ui.toast(QuickSaveActivity.this, "Grove Vault won't offer to save logins for " + place());
+                    Ui.toast(QuickSaveActivity.this, "Keyring won't offer to save logins for " + place());
                     done(false);
                 }
             });
@@ -228,7 +228,7 @@ public class QuickSaveActivity extends Activity {
             public void run() {
                 Session.vault().cards.add(nc);
                 if (Session.saveOrToast(QuickSaveActivity.this)) {
-                    Ui.toast(QuickSaveActivity.this, "Saved to Grove Vault");
+                    Ui.toast(QuickSaveActivity.this, "Saved to Keyring");
                     done(true);
                 }
             }

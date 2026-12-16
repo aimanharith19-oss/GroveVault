@@ -10,8 +10,8 @@ import android.service.quicksettings.TileService;
 import android.view.autofill.AutofillManager;
 
 /**
- * Quick Settings pill "Grove autofill". Tap it:
- *  - Grove Vault isn't the autofill service yet → the system "Use Grove Vault for autofill?" prompt opens (one tap);
+ * Quick Settings pill "Keyring autofill". Tap it:
+ *  - Keyring isn't the autofill service yet → the system "Use Keyring for autofill?" prompt opens (one tap);
  *  - it is → autofill is paused / resumed (handy for apps where you don't want suggestions).
  */
 public class AutofillTile extends TileService {
@@ -52,7 +52,7 @@ public class AutofillTile extends TileService {
         if (t == null) return;
         boolean svc = isService(this), on = svc && !paused(this);
         t.setIcon(Icon.createWithResource(this, R.drawable.ic_key));
-        t.setLabel("Grove autofill");
+        t.setLabel("Keyring autofill");
         if (Build.VERSION.SDK_INT >= 29) t.setSubtitle(!svc ? "Tap to turn on" : on ? "On" : "Paused");
         t.setState(on ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         t.updateTile();

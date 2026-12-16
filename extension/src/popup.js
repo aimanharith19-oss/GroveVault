@@ -10,7 +10,7 @@ async function copy(text, what) {
 }
 
 async function fillInTab(item) {
-  // hand the login to the page's GroveVault script, which fills the form on that same site
+  // hand the login to the page's Keyring script, which fills the form on that same site
   await chrome.tabs.sendMessage(tab.id, {type: "gvFill", item}).catch(() => {});
   window.close();
 }
@@ -37,10 +37,10 @@ function render(items, here) {
 async function load() {
   [tab] = await chrome.tabs.query({active: true, currentWindow: true});
   const r = await chrome.runtime.sendMessage({type: "logins", url: tab && tab.url});
-  if (r.error === "unpaired") return status("Not paired yet. Tap ⚙ and enter the code from Grove Vault → Settings → Browser extension.");
-  if (r.error === "offline") { $("open").hidden = false; return status("Grove Vault isn't running. Open it, then try again."); }
+  if (r.error === "unpaired") return status("Not paired yet. Tap ⚙ and enter the code from Keyring → Settings → Browser extension.");
+  if (r.error === "offline") { $("open").hidden = false; return status("Keyring isn't running. Open it, then try again."); }
   if (r.error) return status("The pairing code doesn't match. Pair again in ⚙.");
-  if (r.locked) { $("open").hidden = false; return status("Grove Vault is locked."); }
+  if (r.locked) { $("open").hidden = false; return status("Keyring is locked."); }
   status(r.items.length ? "Logins for this site" : "No logins for this site. Search below.");
   render(r.items, true);
 }

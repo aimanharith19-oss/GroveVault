@@ -32,7 +32,7 @@ import javax.crypto.spec.SecretKeySpec;
 
 /**
  * Reads and writes SafeInCloud databases (SafeInCloud.db, encrypted) and SafeInCloud XML exports, for moving data
- * between SafeInCloud and Grove Vault. Implemented from the file layout; no SafeInCloud code is used.
+ * between SafeInCloud and Keyring. Implemented from the file layout; no SafeInCloud code is used.
  *
  * <pre>
  * .db layout:  u16 magic 0x0505 | u8 version (1 = password chars as bytes, 2 = UTF-8)

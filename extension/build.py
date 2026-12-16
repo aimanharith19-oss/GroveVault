@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the GroveVault extension: GroveVault.zip (load unpacked on a computer) and a signed GroveVault.crx
+"""Builds the Keyring extension: Keyring.zip (load unpacked on a computer) and a signed Keyring.crx
 (Vivaldi for Android: drag it from Files onto the Extensions page). The signing key keeps the extension ID the same
 across updates; pass its path as the first argument (it is NOT stored in the repository)."""
 import hashlib, io, os, struct, sys, zipfile
@@ -17,7 +17,7 @@ with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         zi = zipfile.ZipInfo(n, (2026, 1, 1, 0, 0, 0)); zi.compress_type = zipfile.ZIP_DEFLATED
         z.writestr(zi, open(os.path.join(src, n), "rb").read())
 zbytes = buf.getvalue()
-open(os.path.join(out_dir, "GroveVault.zip"), "wb").write(zbytes)
+open(os.path.join(out_dir, "Keyring.zip"), "wb").write(zbytes)
 
 if not os.path.exists(key_path):
     k = rsa.generate_private_key(public_exponent=65537, key_size=2048)
@@ -39,6 +39,6 @@ msg = b"CRX3 SignedData\x00" + struct.pack("<I", len(signed_data)) + signed_data
 sig = key.sign(msg, padding.PKCS1v15(), hashes.SHA256())
 header = field(2, field(1, pub) + field(2, sig)) + field(10000, signed_data)
 crx = b"Cr24" + struct.pack("<II", 3, len(header)) + header + zbytes
-open(os.path.join(out_dir, "GroveVault.crx"), "wb").write(crx)
+open(os.path.join(out_dir, "Keyring.crx"), "wb").write(crx)
 ext_id = "".join("abcdefghijklmnop"[b >> 4] + "abcdefghijklmnop"[b & 15] for b in crx_id)
 print("extension id", ext_id)

@@ -130,7 +130,7 @@ public final class Store {
                 doc = findChild(c, tree, BACKUP_NAME);
                 if (doc == null) doc = DocumentsContract.createDocument(c.getContentResolver(), dir, "application/octet-stream", BACKUP_NAME);
             } else {
-                doc = DocumentsContract.createDocument(c.getContentResolver(), dir, "application/octet-stream", "grove-backup-" + stamp() + ".grove");
+                doc = DocumentsContract.createDocument(c.getContentResolver(), dir, "application/octet-stream", "keyring-backup-" + stamp() + ".keyring");
             }
             if (doc == null) throw new IOException("Could not create backup file");
             writeUri(c, doc, data);
@@ -143,7 +143,7 @@ public final class Store {
         }
     }
 
-    public static final String BACKUP_NAME = "GroveVault-backup.grove";
+    public static final String BACKUP_NAME = "Keyring-backup.keyring";
 
     /** The document with this exact name in the backup folder, or null. */
     private static Uri findChild(Context c, Uri tree, String name) {
@@ -168,7 +168,7 @@ public final class Store {
         try {
             while (cur.moveToNext()) {
                 String name = cur.getString(1);
-                if (name != null && name.startsWith("grove-backup-") && name.endsWith(".grove")) found.add(new String[]{name, cur.getString(0)});
+                if (name != null && (name.startsWith("grove-backup-") || name.startsWith("keyring-backup-")) && (name.endsWith(".grove") || name.endsWith(".keyring"))) found.add(new String[]{name, cur.getString(0)});
             }
         } finally {
             cur.close();

@@ -27,7 +27,7 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * FIDO "hybrid" transport (caBLE v2), authenticator (phone) side: lets Grove Vault act as the phone when a computer
+ * FIDO "hybrid" transport (caBLE v2), authenticator (phone) side: lets Keyring act as the phone when a computer
  * shows a passkey QR code. Pure Java, so it is unit-tested on the desktop.
  *
  *  - QR: "FIDO:/" + digits (7 bytes ↔ 17 digits) of CBOR {0: desktop P-256 key (compressed), 1: 16-byte secret,

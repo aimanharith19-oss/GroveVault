@@ -76,7 +76,7 @@ public final class Ui {
         applyTheme(a, false);
     }
 
-    /** translucent = small pop-up windows shown over other apps (e.g. "Save to Grove Vault?"). */
+    /** translucent = small pop-up windows shown over other apps (e.g. "Save to Keyring?"). */
     public static void applyTheme(Activity a, boolean translucent) {
         int t = Prefs.theme(a);
         boolean night = (a.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;

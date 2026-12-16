@@ -14,7 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
-/** Converts between KeePass entries/groups and Grove cards/labels. */
+/** Converts between KeePass entries/groups and Keyring cards/labels. */
 public final class KeePassMapper {
     private KeePassMapper() {}
 
@@ -175,8 +175,8 @@ public final class KeePassMapper {
     /** Builds a KeePass database from the vault. Each card goes into the group of its first label; all labels become tags. */
     public static Kdbx.Database export(Vault v, boolean includeTrash) {
         Kdbx.Database db = new Kdbx.Database();
-        db.name = "Grove Vault";
-        db.root.name = "Grove Vault";
+        db.name = "Keyring";
+        db.root.name = "Keyring";
         Map<String, Kdbx.Group> groups = new LinkedHashMap<String, Kdbx.Group>();
         Kdbx.Group bin = null;
         for (Card c : v.cards) {

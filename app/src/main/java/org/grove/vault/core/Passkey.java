@@ -33,7 +33,7 @@ public class Passkey {
     public byte[] privateKey;
     public long created = System.currentTimeMillis();
 
-    /** Grove Vault's authenticator id (random, constant). */
+    /** Keyring's authenticator id (random, constant). */
     public static final byte[] AAGUID = hex("6a1e5c2b9d0f4e7a8c3b1d5f7e9a0b2c");
     private static final int FLAG_UP = 0x01, FLAG_UV = 0x04, FLAG_BE = 0x08, FLAG_BS = 0x10, FLAG_AT = 0x40;
 

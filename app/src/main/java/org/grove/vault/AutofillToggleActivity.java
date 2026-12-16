@@ -6,7 +6,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
 
-/** Invisible step that opens the system "Use Grove Vault for autofill?" prompt, then reports back to the tile. */
+/** Invisible step that opens the system "Use Keyring for autofill?" prompt, then reports back to the tile. */
 public class AutofillToggleActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
@@ -23,7 +23,7 @@ public class AutofillToggleActivity extends Activity {
     protected void onActivityResult(int req, int res, Intent data) {
         if (res == RESULT_OK) {
             Prefs.put(this, "af_paused", false);
-            Ui.toast(this, "Grove Vault autofill is on");
+            Ui.toast(this, "Keyring autofill is on");
         }
         AutofillTile.update(this);
         finish();

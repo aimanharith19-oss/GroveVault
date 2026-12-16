@@ -1,4 +1,4 @@
-# Grove Vault 🌳
+# Keyring 🌳
 
 An offline, open-source password manager for **Android and Windows**. It has the same features as SafeInCloud, plus passkeys, SafeInCloud database import/export, and full KeePass import and export.
 
@@ -52,20 +52,20 @@ An offline, open-source password manager for **Android and Windows**. It has the
 - Change the master password, or erase all data.
 
 ### Autofill
-- **Keyboard suggestions (Android 11+)**: matching logins appear as chips in the keyboard's suggestion strip (Gboard, Samsung Keyboard and others that support inline autofill), with the site's icon; plus a pinned *Grove Vault* chip to search or unlock.
-- **Passwords in Android 14's sign-in sheet**: apps that use Credential Manager can get and save passwords (not just passkeys) from Grove Vault (Settings → Passwords, passkeys & accounts → Grove Vault).
-- **Small save window**: after you sign in on a website or app, a compact pop-up asks *Save to Grove Vault?* (title, login, password, label) or *Update password?* for an existing login. *Never here* stops asking for that site/app.
+- **Keyboard suggestions (Android 11+)**: matching logins appear as chips in the keyboard's suggestion strip (Gboard, Samsung Keyboard and others that support inline autofill), with the site's icon; plus a pinned *Keyring* chip to search or unlock.
+- **Passwords in Android 14's sign-in sheet**: apps that use Credential Manager can get and save passwords (not just passkeys) from Keyring (Settings → Passwords, passkeys & accounts → Keyring).
+- **Small save window**: after you sign in on a website or app, a compact pop-up asks *Save to Keyring?* (title, login, password, label) or *Update password?* for an existing login. *Never here* stops asking for that site/app.
 - An Android **autofill service** for apps and browsers. It matches cards by web domain, by linked app, or by app name.
 - When the vault is locked, it asks you to unlock first, then fills.
-- **Search Grove Vault…**: pick any card to fill. The card is then remembered for that app.
+- **Search Keyring…**: pick any card to fill. The card is then remembered for that app.
 - Fills login, password, 2FA code and credit-card fields. After filling a login, it can copy the 2FA code.
 - **Save prompt** after you log in: it updates the password of a matching card, or opens a new card already filled in.
 
 ### Browser extension (Vivaldi and other Chromium browsers on Android)
-- **GroveVault extension** (`extension/`): a 🔑 list appears under username/password boxes with your logins for that site; tap one to fill. The toolbar pop-up fills, copies, and searches your vault. One-time codes fill into 2FA boxes.
-- **Install:** Grove Vault → Settings → Browser extension → *Get the extension* saves `GroveVault.crx`. In Vivaldi open Extensions, turn on Developer mode and drag the file from Files onto the page. Then *Pair the extension* and type the code into the extension's settings.
-- **Security:** the extension talks only to the Grove Vault app on the same phone (127.0.0.1:47920, never the network), every message is AES-256-GCM encrypted with a key from the 100-bit pairing code, old or repeated messages are refused, a page only ever receives logins for its own site (the browser, not the page, says which site), and nothing is returned while the vault is locked. Unlink any time.
-- **Quick Settings pill "Grove autofill":** turns Grove Vault autofill on (one tap in Android's prompt) or pauses/resumes it.
+- **Keyring extension** (`extension/`): a 🔑 list appears under username/password boxes with your logins for that site; tap one to fill. The toolbar pop-up fills, copies, and searches your vault. One-time codes fill into 2FA boxes.
+- **Install:** Keyring → Settings → Browser extension → *Get the extension* saves `Keyring.crx`. In Vivaldi open Extensions, turn on Developer mode and drag the file from Files onto the page. Then *Pair the extension* and type the code into the extension's settings.
+- **Security:** the extension talks only to the Keyring app on the same phone (127.0.0.1:47920, never the network), every message is AES-256-GCM encrypted with a key from the 100-bit pairing code, old or repeated messages are refused, a page only ever receives logins for its own site (the browser, not the page, says which site), and nothing is returned while the vault is locked. Unlink any time.
+- **Quick Settings pill "Keyring autofill":** turns Keyring autofill on (one tap in Android's prompt) or pauses/resumes it.
 
 ### Backup and restore
 - **Back up now**: saves an encrypted `.grove` file to the phone, an SD card, or Google Drive, Dropbox or OneDrive through their file pickers.
@@ -80,18 +80,18 @@ An offline, open-source password manager for **Android and Windows**. It has the
 - Tested against SafeInCloud's own encryption routine in both directions, including non-ASCII passwords.
 
 ### Passkeys (Android 14+)
-- Grove Vault is a **passkey provider**: sites and apps that offer passkeys can save them in your vault, and you sign in from the system passkey sheet.
+- Keyring is a **passkey provider**: sites and apps that offer passkeys can save them in your vault, and you sign in from the system passkey sheet.
 - ES256 (P-256) discoverable credentials; attestation “none”; backup-eligible flags set (they're synced through your vault backups).
 - Website requests are only accepted from browsers on the published privileged-browser list, and the site must match the passkey's domain. App requests use the app's signing-key origin, so the site's server can check it.
 - Creating a passkey asks for your fingerprint, face or screen lock.
 - Passkeys are kept in KeePass exports in **KeePassXC's format** (`KPEX_PASSKEY_*`), and KeePassXC passkeys are imported.
-- **Passkey QR code (computer):** when a computer shows a QR code to create a passkey or sign in "with a phone", scan it in Grove Vault (camera, a screenshot, or a pasted `FIDO:/` link). Grove Vault speaks the FIDO hybrid protocol (caBLE v2) itself: a Bluetooth advert proves the phone is near the computer, the encrypted connection goes through the standard tunnel server (cable.ua5v.com), and the passkey is created in or signed from your vault. Works without Android's own QR passkey support. QR decoding uses ZXing (Apache-2.0).
-- Turn it on in Settings → Autofill → Passkeys (Android: Passwords, passkeys & accounts → Grove Vault).
+- **Passkey QR code (computer):** when a computer shows a QR code to create a passkey or sign in "with a phone", scan it in Keyring (camera, a screenshot, or a pasted `FIDO:/` link). Keyring speaks the FIDO hybrid protocol (caBLE v2) itself: a Bluetooth advert proves the phone is near the computer, the encrypted connection goes through the standard tunnel server (cable.ua5v.com), and the passkey is created in or signed from your vault. Works without Android's own QR passkey support. QR decoding uses ZXing (Apache-2.0).
+- Turn it on in Settings → Autofill → Passkeys (Android: Passwords, passkeys & accounts → Keyring).
 
 ### Windows app
 - Same security as the phone: Argon2id vaults, **key file**, **YubiKey over USB**, **PIN quick unlock protected by Windows DPAPI**, lock-out after wrong attempts and optional erase, auto-lock, clipboard clearing.
 - **Website icons**, **Auto-type** (fills login + password into the previous window), **daily backups to a folder**, expiry reminders.
-- Portable `GroveVault.exe` (no installer, no admin rights, Java runtime bundled). Opens `.grove` vaults and backups from the Android app.
+- Portable `Keyring.exe` (no installer, no admin rights, Java runtime bundled). Opens `.grove` vaults and backups from the Android app.
 - Card list with search, labels, favourites, audit filters (weak / reused / expiring), trash and templates; live 2FA codes; click to copy with clipboard auto-clear; card editor with fields, labels, attachments and the generator.
 - Import/export SafeInCloud, KeePass and CSV; merge another `.grove` file; auto-lock after inactivity; `.bak` copy on every save.
 - If the vault file is in a synced folder and changes elsewhere, the changes are merged when you return to the window.
@@ -105,7 +105,7 @@ An offline, open-source password manager for **Android and Windows**. It has the
 
 ## Building
 
-**Windows app:** `desktop/build-windows.sh` compiles the jar, jlinks a Windows Java runtime from Temurin 21.0.8 jmods, and cross-compiles `GroveVault.exe` with zig (`pip install ziglang`).
+**Windows app:** `desktop/build-windows.sh` compiles the jar, jlinks a Windows Java runtime from Temurin 21.0.8 jmods, and cross-compiles `Keyring.exe` with zig (`pip install ziglang`).
 
 **Android app:**
 

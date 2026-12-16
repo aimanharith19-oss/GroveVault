@@ -113,7 +113,7 @@ public final class Session {
         touch();
     }
 
-    // Auto-lock counts from your last tap in Grove Vault (or from when you left it), whether the app is open on
+    // Auto-lock counts from your last tap in Keyring (or from when you left it), whether the app is open on
     // screen or in the background. A timer locks it on time; every entry point also re-checks the clock, in case the
     // phone paused the app and the timer couldn't run.
     private static Context appCtx;

@@ -1,4 +1,4 @@
-// GroveVault extension: encrypted messages to the Grove Vault app on this phone (127.0.0.1 only).
+// Keyring extension: encrypted messages to the Keyring app on this phone (127.0.0.1 only).
 const GV_URL = "http://127.0.0.1:47920/v1";
 const enc = new TextEncoder(), dec = new TextDecoder();
 const b64 = (u8) => btoa(String.fromCharCode(...u8));

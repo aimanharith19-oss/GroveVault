@@ -33,7 +33,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Manual backup/restore, automatic folder backups, import (KeePass, CSV, Grove) and export (KeePass, CSV). */
+/** Manual backup/restore, automatic folder backups, import (KeePass, CSV, Keyring) and export (KeePass, CSV). */
 public class BackupActivity extends BaseActivity {
     private static final int REQ_BACKUP = 1, REQ_RESTORE = 2, REQ_TREE = 3, REQ_KDBX_IN = 4, REQ_KEYFILE = 5,
             REQ_CSV_IN = 6, REQ_KDBX_OUT = 7, REQ_CSV_OUT = 8, REQ_SIC_IN = 9, REQ_SIC_OUT = 10;
@@ -53,12 +53,12 @@ public class BackupActivity extends BaseActivity {
         root.addView(Ui.scroll(this, c), Ui.lp(Ui.MATCH, Ui.MATCH));
 
         c.addView(Ui.section(this, "Backup"));
-        c.addView(Ui.row(this, "Back up now", "Save an encrypted copy of your vault (.grove) to your phone, SD card, or Google Drive / Dropbox / OneDrive via their apps", new View.OnClickListener() {
+        c.addView(Ui.row(this, "Back up now", "Save an encrypted copy of your vault (.keyring) to your phone, SD card, or Google Drive / Dropbox / OneDrive via their apps", new View.OnClickListener() {
             public void onClick(View v) {
-                create(REQ_BACKUP, "grove-backup-" + Store.stamp() + ".grove", "application/octet-stream");
+                create(REQ_BACKUP, "keyring-backup-" + Store.stamp() + ".keyring", "application/octet-stream");
             }
         }));
-        c.addView(Ui.row(this, "Restore from backup", "Open a .grove backup and replace or merge with this vault", new View.OnClickListener() {
+        c.addView(Ui.row(this, "Restore from backup", "Open a .keyring or .grove backup and replace or merge with this vault", new View.OnClickListener() {
             public void onClick(View v) {
                 open(REQ_RESTORE);
             }
@@ -301,7 +301,7 @@ public class BackupActivity extends BaseActivity {
             return;
         }
         if (!VaultCrypto.isVaultFile(file)) {
-            Ui.message(this, "Not a Grove backup", "To bring in a KeePass or CSV file, use Import instead.");
+            Ui.message(this, "Not a Keyring backup", "To bring in a KeePass or CSV file, use Import instead.");
             return;
         }
         // Same vault and data key? Then no password is needed.
@@ -540,7 +540,7 @@ public class BackupActivity extends BaseActivity {
                         if (r.trashed > 0) msg += ", " + r.trashed + " deleted cards put in Trash";
                         if (r.templates > 0) msg += ", " + r.templates + " templates";
                         if (r.attachments > 0) msg += ", " + r.attachments + " attachments";
-                        msg += ". SafeInCloud labels are now Grove labels; archived cards have the label “Archived”.";
+                        msg += ". SafeInCloud labels are now Keyring labels; archived cards have the label “Archived”.";
                         if (password == null) msg += "\n\nDelete the XML file now: it contains your passwords in plain text.";
                         Ui.message(BackupActivity.this, "Import complete", msg);
                     }

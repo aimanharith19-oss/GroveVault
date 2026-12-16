@@ -26,7 +26,7 @@ public class SettingsActivity extends BaseActivity {
     protected void onActivityResult(int req, int res, android.content.Intent data) {
         super.onActivityResult(req, res, data);
         if (req != REQ_SAVE_CRX || res != RESULT_OK || data == null || data.getData() == null) return;
-        try (java.io.InputStream in = getAssets().open("GroveVault.crx");
+        try (java.io.InputStream in = getAssets().open("Keyring.crx");
              java.io.OutputStream out = getContentResolver().openOutputStream(data.getData())) {
             byte[] buf = new byte[16384];
             int n;
@@ -44,9 +44,9 @@ public class SettingsActivity extends BaseActivity {
         t.setTextIsSelectable(true);
         t.setPadding(Ui.dp(this, 24), Ui.dp(this, 4), Ui.dp(this, 24), Ui.dp(this, 8));
         android.widget.LinearLayout l = Ui.vertical(this);
-        l.addView(Ui.text(this, "In the browser, open the GroveVault extension → Settings, and enter:", 14, Ui.SUB, false), Ui.margins(this, Ui.MATCH, Ui.WRAP, 24, 0, 24, 8));
+        l.addView(Ui.text(this, "In the browser, open the Keyring extension → Settings, and enter:", 14, Ui.SUB, false), Ui.margins(this, Ui.MATCH, Ui.WRAP, 24, 0, 24, 8));
         l.addView(t);
-        l.addView(Ui.text(this, "Keep Grove Vault unlocked (or unlock it) when you log in.", 13, Ui.SUB, false), Ui.margins(this, Ui.MATCH, Ui.WRAP, 24, 4, 24, 0));
+        l.addView(Ui.text(this, "Keep Keyring unlocked (or unlock it) when you log in.", 13, Ui.SUB, false), Ui.margins(this, Ui.MATCH, Ui.WRAP, 24, 4, 24, 0));
         android.app.AlertDialog.Builder b = Ui.dialog(this, "Pair the extension").setView(l).setPositiveButton("Done", null)
                 .setNeutralButton("Copy", new android.content.DialogInterface.OnClickListener() {
                     public void onClick(android.content.DialogInterface d, int w) {
@@ -139,11 +139,11 @@ public class SettingsActivity extends BaseActivity {
         // ---------------- autofill
         c.addView(Ui.section(this, "Autofill"));
         BrowserSetup.addRows(this, c);
-        if (android.os.Build.VERSION.SDK_INT >= 33) c.addView(Ui.row(this, "Add Quick Settings pill", "A \"Grove autofill\" pill in your notification shade: turns autofill on, or pauses it", new View.OnClickListener() {
+        if (android.os.Build.VERSION.SDK_INT >= 33) c.addView(Ui.row(this, "Add Quick Settings pill", "A \"Keyring autofill\" pill in your notification shade: turns autofill on, or pauses it", new View.OnClickListener() {
             public void onClick(View v) {
                 try {
                     android.app.StatusBarManager sb = getSystemService(android.app.StatusBarManager.class);
-                    sb.requestAddTileService(new android.content.ComponentName(SettingsActivity.this, AutofillTile.class), "Grove autofill",
+                    sb.requestAddTileService(new android.content.ComponentName(SettingsActivity.this, AutofillTile.class), "Keyring autofill",
                             android.graphics.drawable.Icon.createWithResource(SettingsActivity.this, R.drawable.ic_key), getMainExecutor(),
                             new java.util.function.Consumer<Integer>() {
                                 public void accept(Integer r) {
@@ -152,7 +152,7 @@ public class SettingsActivity extends BaseActivity {
                                 }
                             });
                 } catch (Exception e) {
-                    Ui.toast(SettingsActivity.this, "Pull down Quick Settings, tap the pencil and drag \"Grove autofill\" in");
+                    Ui.toast(SettingsActivity.this, "Pull down Quick Settings, tap the pencil and drag \"Keyring autofill\" in");
                 }
             }
         }));
@@ -161,7 +161,7 @@ public class SettingsActivity extends BaseActivity {
             AutofillManager am = getSystemService(AutofillManager.class);
             on = am != null && am.hasEnabledAutofillServices();
         } catch (Exception ignored) {}
-        c.addView(Ui.row(this, "Autofill service", on ? "✅ Grove Vault fills logins in apps and browsers" : "Off. Tap to choose Grove Vault as your autofill service", new View.OnClickListener() {
+        c.addView(Ui.row(this, "Autofill service", on ? "✅ Keyring fills logins in apps and browsers" : "Off. Tap to choose Keyring as your autofill service", new View.OnClickListener() {
             public void onClick(View v) {
                 try {
                     Intent i = new Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE);
@@ -173,7 +173,7 @@ public class SettingsActivity extends BaseActivity {
             }
         }));
         c.addView(Ui.row(this, "Passkeys", Build.VERSION.SDK_INT >= 34
-                ? "Save and use passkeys in Grove Vault. Tap to choose Grove Vault under Passwords, passkeys & accounts"
+                ? "Save and use passkeys in Keyring. Tap to choose Keyring under Passwords, passkeys & accounts"
                 : "Needs Android 14 or newer. Passkeys imported from KeePassXC are kept and exported", new View.OnClickListener() {
             public void onClick(View v) {
                 if (Build.VERSION.SDK_INT < 34) return;
@@ -211,12 +211,12 @@ public class SettingsActivity extends BaseActivity {
 
         // ---------------- browser extension
         c.addView(Ui.section(this, "Browser extension"));
-        c.addView(Ui.row(this, "Get the extension", "Saves GroveVault.crx. In Vivaldi: Extensions → Developer mode → drag the file from Files onto the page", new View.OnClickListener() {
+        c.addView(Ui.row(this, "Get the extension", "Saves Keyring.crx. In Vivaldi: Extensions → Developer mode → drag the file from Files onto the page", new View.OnClickListener() {
             public void onClick(View v) {
                 Session.pickerStarted();
                 startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT)
                         .addCategory(android.content.Intent.CATEGORY_OPENABLE).setType("application/x-chrome-extension")
-                        .putExtra(android.content.Intent.EXTRA_TITLE, "GroveVault.crx"), REQ_SAVE_CRX);
+                        .putExtra(android.content.Intent.EXTRA_TITLE, "Keyring.crx"), REQ_SAVE_CRX);
             }
         }));
         final boolean paired = ExtBridge.paired(this);
@@ -300,7 +300,7 @@ public class SettingsActivity extends BaseActivity {
         c.addView(Ui.section(this, "About"));
         String ver = "";
         try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception ignored) {}
-        c.addView(Ui.row(this, "Grove Vault " + ver, "Open source (GPL-3.0). No ads, no trackers, no accounts. The only internet use is downloading website icons (can be turned off above); your vault never leaves the phone except in files you save. Vault: AES-256-GCM with Argon2id (64 MiB) key derivation; optional key file and YubiKey.", null));
+        c.addView(Ui.row(this, "Keyring " + ver, "Open source (GPL-3.0). No ads, no trackers, no accounts. The only internet use is downloading website icons (can be turned off above); your vault never leaves the phone except in files you save. Vault: AES-256-GCM with Argon2id (64 MiB) key derivation; optional key file and YubiKey.", null));
         Ui.pivotize(this, c, "general");
     }
 

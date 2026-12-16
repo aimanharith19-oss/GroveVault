@@ -75,7 +75,7 @@ public class AutofillActivity extends Activity {
         } else if (mode == MODE_TRUST) {
             final String pkg = parser.packageName;
             Ui.dialog(this, "Trust this browser?").setMessage(CardActivity.appName(this, pkg) + "\n" + pkg
-                    + "\n\nIt says it is showing " + parser.untrustedWebDomain + ". Grove Vault only fills websites in browsers it trusts, "
+                    + "\n\nIt says it is showing " + parser.untrustedWebDomain + ". Keyring only fills websites in browsers it trusts, "
                     + "because any app could pretend to show a website. Trust it only if this is a browser you installed yourself "
                     + "(your own build, or one from a store). If the app is updated with a different signing key it stops being trusted.")
                     .setNegativeButton("Cancel", new android.content.DialogInterface.OnClickListener() {
@@ -108,7 +108,7 @@ public class AutofillActivity extends Activity {
             String pin = c.appSigs.get(parser.packageName);
             if (pin != null && !pin.equalsIgnoreCase(parser.appCert)) {
                 Ui.dialog(this, "⚠ Different app").setMessage("“" + c.title + "” is linked to " + parser.packageName
-                        + ", but this copy of the app is signed by someone else. It may be a fake. Grove Vault won't fill it.\n\nIf you reinstalled the app from an official store and are sure, remove the link in the card and link it again.")
+                        + ", but this copy of the app is signed by someone else. It may be a fake. Keyring won't fill it.\n\nIf you reinstalled the app from an official store and are sure, remove the link in the card and link it again.")
                         .setPositiveButton("OK", new android.content.DialogInterface.OnClickListener() {
                             public void onClick(android.content.DialogInterface d, int w) { setResult(RESULT_CANCELED); finish(); }
                         }).setCancelable(false).show();
@@ -131,7 +131,7 @@ public class AutofillActivity extends Activity {
         String msg = "Fill “" + c.title + "” into this app?\n\n" + CardActivity.appName(this, parser.packageName) + "\n" + parser.packageName
                 + "\nSigned by " + (fp.length() == 0 ? "unknown" : fp)
                 + (parser.untrustedWebDomain != null ? "\n\n⚠ This app claims to show " + parser.untrustedWebDomain + " but it isn't a verified browser." : "")
-                + "\n\nOnly continue if this is the real app. Grove Vault will remember it and refuse look-alikes.";
+                + "\n\nOnly continue if this is the real app. Keyring will remember it and refuse look-alikes.";
         Ui.dialog(this, "Link app").setMessage(msg)
                 .setNegativeButton("Cancel", new android.content.DialogInterface.OnClickListener() {
                     public void onClick(android.content.DialogInterface d, int w) { setResult(RESULT_CANCELED); finish(); }

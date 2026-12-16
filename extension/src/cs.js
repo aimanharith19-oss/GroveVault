@@ -1,4 +1,4 @@
-// GroveVault: shows your logins under username/password boxes and fills them in.
+// Keyring: shows your logins under username/password boxes and fills them in.
 (() => {
   if (window.__gv) return;
   window.__gv = true;
@@ -55,10 +55,10 @@
     if (document.activeElement !== target) return;
     const otpMode = isOtp(target);
     let rows = [];
-    if (!r || r.error === "unpaired") rows = [["Pair GroveVault in the extension's settings", null]];
-    else if (r.error === "offline") rows = [["Open Grove Vault to log in", "open"]];
-    else if (r.error) rows = [["GroveVault: pairing code doesn't match", null]];
-    else if (r.locked) rows = [["Unlock Grove Vault to log in", "open"]];
+    if (!r || r.error === "unpaired") rows = [["Pair Keyring in the extension's settings", null]];
+    else if (r.error === "offline") rows = [["Open Keyring to log in", "open"]];
+    else if (r.error) rows = [["Keyring: pairing code doesn't match", null]];
+    else if (r.locked) rows = [["Unlock Keyring to log in", "open"]];
     else {
       const items = (r.items || []).filter((i) => otpMode ? i.otp : (i.user || i.pass));
       if (!items.length) return close();

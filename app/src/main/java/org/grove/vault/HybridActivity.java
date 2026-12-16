@@ -53,7 +53,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * "Passkey QR code": when a computer shows a QR code to create a passkey or sign in with a phone, scan it here and
- * Grove Vault does the rest itself (FIDO hybrid / caBLE v2 — see core/Cable): it proves it's near the computer with
+ * Keyring does the rest itself (FIDO hybrid / caBLE v2 — see core/Cable): it proves it's near the computer with
  * a Bluetooth advert, meets the computer through the tunnel server, and answers with a passkey from the vault.
  * Works without Android's own QR passkey support.
  */
@@ -412,7 +412,7 @@ public class HybridActivity extends BaseActivity {
             int auth = android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG | android.hardware.biometrics.BiometricManager.Authenticators.DEVICE_CREDENTIAL;
             android.hardware.biometrics.BiometricManager bm = getSystemService(android.hardware.biometrics.BiometricManager.class);
             if (bm != null && bm.canAuthenticate(auth) == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS) {
-                new android.hardware.biometrics.BiometricPrompt.Builder(this).setTitle(title).setSubtitle("Grove Vault").setAllowedAuthenticators(auth).build()
+                new android.hardware.biometrics.BiometricPrompt.Builder(this).setTitle(title).setSubtitle("Keyring").setAllowedAuthenticators(auth).build()
                         .authenticate(new android.os.CancellationSignal(), getMainExecutor(), new android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
                             @Override
                             public void onAuthenticationSucceeded(android.hardware.biometrics.BiometricPrompt.AuthenticationResult r) { done.on(value); }
@@ -528,7 +528,7 @@ public class HybridActivity extends BaseActivity {
             if (!ok) for (byte[] id : allow) if (java.util.Arrays.equals(id, p.credentialId)) ok = true;
             if (ok) { found.add(p); owners.add(c); }
         }
-        if (found.isEmpty()) { say("No passkey for " + rpId + " in Grove Vault"); return Cable.reply(Cable.ERR_NO_CREDENTIALS, null); }
+        if (found.isEmpty()) { say("No passkey for " + rpId + " in Keyring"); return Cable.reply(Cable.ERR_NO_CREDENTIALS, null); }
         say("Your computer wants to sign in to " + rpId);
         Object pick = askUser(new Ask() {
             public void ask(final Ui.Cb<Object> done) {

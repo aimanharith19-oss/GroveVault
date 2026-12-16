@@ -28,7 +28,7 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * Bridge for the GroveVault browser extension (Vivaldi and other Chromium browsers on this phone).
+ * Bridge for the Keyring browser extension (Vivaldi and other Chromium browsers on this phone).
  *
  * Security:
  *  - listens on 127.0.0.1 only (not reachable from Wi-Fi or the internet), and only while paired;

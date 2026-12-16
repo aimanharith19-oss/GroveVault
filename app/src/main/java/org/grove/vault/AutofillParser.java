@@ -157,7 +157,7 @@ public final class AutofillParser {
     }
 
     /**
-     * Apps often give their fields no hints, so nothing is recognised. Still offer Grove Vault on the field the user
+     * Apps often give their fields no hints, so nothing is recognised. Still offer Keyring on the field the user
      * is in (or the first text field): a password-type field gets the password, anything else the login.
      */
     void fallbackAnyField() {

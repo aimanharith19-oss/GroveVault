@@ -41,7 +41,7 @@ final class Inline {
         return ((InlineSuggestionsRequest) request).getMaxSuggestionCount();
     }
 
-    /** Builds one keyboard chip: icon, title, subtitle. Long-pressing it opens Grove Vault. */
+    /** Builds one keyboard chip: icon, title, subtitle. Long-pressing it opens Keyring. */
     static InlinePresentation chip(Context c, Object request, int index, String title, String subtitle, Icon icon, boolean pinned) {
         InlineSuggestionsRequest r = (InlineSuggestionsRequest) request;
         List<InlinePresentationSpec> specs = r.getInlinePresentationSpecs();

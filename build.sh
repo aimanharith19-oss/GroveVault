@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Grove Vault without Gradle, using only open tools:
+# Builds Keyring without Gradle, using only open tools:
 #   aapt2 (resources), javac (Java 8 bytecode), d8 (dex), apksig (signing; see tools/signer/Sign.java).
 # Android Studio users can instead open this folder and use the included Gradle files.
 set -euo pipefail
@@ -45,7 +45,7 @@ java -cp "$R8_JAR" com.android.tools.r8.D8 --release --min-api 26 --lib "$ANDROI
 echo "> sign"
 if [ ! -f "$KEYSTORE" ]; then
   keytool -genkeypair -keystore "$KEYSTORE" -storepass grove-local -keypass grove-local -alias grove \
-    -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Grove Vault, O=Grove, C=MY" >/dev/null 2>&1
+    -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Keyring, O=Keyring, C=MY" >/dev/null 2>&1
 fi
-java -cp "$APKSIG:$SIGNER_DIR" Sign "$OUT/unsigned.apk" "$OUT/GroveVault-$VERSION_NAME.apk" "$KEYSTORE" grove-local grove grove-local
-echo "Built $OUT/GroveVault-$VERSION_NAME.apk"
+java -cp "$APKSIG:$SIGNER_DIR" Sign "$OUT/unsigned.apk" "$OUT/Keyring-$VERSION_NAME.apk" "$KEYSTORE" grove-local grove grove-local
+echo "Built $OUT/Keyring-$VERSION_NAME.apk"

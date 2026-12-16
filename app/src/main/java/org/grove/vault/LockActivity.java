@@ -94,7 +94,7 @@ public class LockActivity extends Activity {
         logo.setGravity(Gravity.CENTER);
         logo.setBackground(Ui.round(Ui.ACCENT, Ui.dp(this, 48)));
         c.addView(logo, Ui.lp(Ui.dp(this, 96), Ui.dp(this, 96)));
-        TextView name = Ui.text(this, "GroveVault", 28, Ui.TEXT, true);
+        TextView name = Ui.text(this, "Keyring", 28, Ui.TEXT, true);
         name.setGravity(Gravity.CENTER);
         name.setPadding(0, Ui.dp(this, 16), 0, Ui.dp(this, 2));
         c.addView(name);
@@ -149,7 +149,7 @@ public class LockActivity extends Activity {
                 create();
             }
         }), Ui.margins(this, Ui.MATCH, Ui.WRAP, 0, 20, 0, 0));
-        c.addView(Ui.flatButton(this, "Restore from a Grove backup", new View.OnClickListener() {
+        c.addView(Ui.flatButton(this, "Restore from a Keyring backup", new View.OnClickListener() {
             public void onClick(View v) {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -231,7 +231,7 @@ public class LockActivity extends Activity {
             return;
         }
         if (!VaultCrypto.isVaultFile(file)) {
-            Ui.message(this, "Not a Grove backup", "This file isn't a Grove Vault backup. To bring in a SafeInCloud, KeePass or CSV file, create a vault first, then use ⋮ → Backup & import.");
+            Ui.message(this, "Not a Keyring backup", "This file isn't a Keyring backup. To bring in a SafeInCloud, KeePass or CSV file, create a vault first, then use ⋮ → Backup & import.");
             return;
         }
         Ui.prompt(this, "Backup password", "Master password of the backup", null, Ui.PASSWORD_INPUT, new Ui.Cb<String>() {
@@ -498,7 +498,7 @@ public class LockActivity extends Activity {
             return;
         }
         BiometricPrompt.Builder b = new BiometricPrompt.Builder(this)
-                .setTitle("Unlock Grove Vault")
+                .setTitle("Unlock Keyring")
                 .setNegativeButton("Use password", getMainExecutor(), new DialogInterface.OnClickListener() {
                     public void onClick(DialogInterface d, int w) {
                         Ui.showKeyboard(pw);
